@@ -13,20 +13,24 @@ RUN apt-get update \
 
 # R packages. prophet comes as a binary (Posit Package Manager) so Stan is not compiled. rEDM is
 # pinned to the 1.x API the model was written for.
+# The participants' models (participants.yaml) add arrow, zoo, RcppRoll, modelr, randomForest,
+# ranger, rLakeAnalyzer, ellmer and glue.
 RUN install2.r --error --skipinstalled remotes fable fabletools feasts tsibble imputeTS prophet \
       urca distributional nanoparquet reticulate yaml withr \
+      arrow zoo RcppRoll modelr randomForest ranger rLakeAnalyzer ellmer glue \
  && Rscript -e 'remotes::install_version("rEDM", version = "1.15.4", upgrade = "never")' \
  && Rscript -e 'remotes::install_github("FLARE-forecast/RopenMeteo", upgrade = "never")' \
  && Rscript -e "remotes::install_github('rqthomas/challenge-ci', ref = '${ENGINE_REF}', subdir = 'tools/r', upgrade = 'never')"
 
-# Python (with libpython, which reticulate loads): the challenge tools, and Chronos on CPU PyTorch, with the model downloaded now so a run
+# Python (with libpython, which reticulate loads): the challenge tools (with the weather reader the
+# participants' models use), and Chronos on CPU PyTorch, with the model downloaded now so a run
 # does not depend on Hugging Face being reachable.
 ENV VIRTUAL_ENV=/opt/venv
 RUN python3 -m venv $VIRTUAL_ENV
 ENV PATH="$VIRTUAL_ENV/bin:$PATH" PYTHON=/opt/venv/bin/python RETICULATE_PYTHON=/opt/venv/bin/python
 RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
  && pip install --no-cache-dir numpy chronos-forecasting \
-      "challenge-tools[s3,parquet] @ git+https://github.com/rqthomas/challenge-ci@${ENGINE_REF}#subdirectory=tools/python" \
+      "challenge-tools[s3,parquet,weather] @ git+https://github.com/rqthomas/challenge-ci@${ENGINE_REF}#subdirectory=tools/python" \
  && python -c "from chronos import BaseChronosPipeline; BaseChronosPipeline.from_pretrained('amazon/chronos-bolt-small', device_map='cpu')"
 
 # A build that cannot use Python from R (reticulate) fails here, not in the daily Chronos run.

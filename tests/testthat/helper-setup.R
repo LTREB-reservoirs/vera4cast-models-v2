@@ -4,7 +4,8 @@ suppressPackageStartupMessages({
   library(lubridate)
 })
 root <- normalizePath(file.path(testthat::test_path(), "..", ".."))
-for (f in list.files(file.path(root, "R"), pattern = "[.]R$", full.names = TRUE)) source(f)
+for (f in setdiff(list.files(file.path(root, "R"), pattern = "[.]R$", full.names = TRUE),
+                file.path(root, "R", "participant_adapter.R"))) source(f)   # the adapter is for the participants' scripts
 
 # Two years of a seasonal daily series at one site (a gap in the middle), ending the day before `ref`.
 synthetic_obs <- function(ref = as.Date("2026-06-01"), days = 730, seed = 1) {

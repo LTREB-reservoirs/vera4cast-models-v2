@@ -1,4 +1,4 @@
-# The seventeen models this repository submits to the VERA Forecasting Challenge through the
+# The models this repository submits to the VERA Forecasting Challenge through the
 # organizers' bucket route (registry row `LTREB-reservoirs/vera4cast-models-v2,bucket`). The
 # challenge reads this file only for the descriptions and to know the model ids are claimed here;
 # forecast files are uploaded to its submissions folder, not stored in this repository.
@@ -8,9 +8,13 @@ models:
   - model_id: ETS
     long_name: Exponential smoothing (ETS) (statistical benchmark)
     description: >-
-      Exponential smoothing state-space model (fable::ETS) fitted to each series' daily history, with
-      the model form chosen automatically (the log scale for chlorophyll). The forecast is a
-      bootstrapped ensemble from the model's residuals. A benchmark kept by the VERA team.
+      Exponential smoothing state-space model (fable::ETS) fitted to each series' daily history,
+      with the model form chosen automatically (the log scale for chlorophyll). The forecast is a
+      bootstrapped ensemble from the model's residuals. A benchmark kept by the VERA team. Changes
+      from the v1 submissions: rewritten for v2 as one model for each site, variable and position
+      (z, z_ref) of every variable the challenge configures, replacing v1's fixed list of
+      variables and depths; each forecast covers the days after the reference date; 100
+      bootstrapped members instead of 500.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -30,7 +34,10 @@ models:
     long_name: ARIMA without covariates (statistical benchmark)
     description: >-
       Automatic ARIMA (fable::ARIMA) fitted to each series' daily history, with no covariates. The
-      forecast is a normal distribution at each day. A benchmark kept by the VERA team.
+      forecast is a normal distribution at each day. A benchmark kept by the VERA team. Changes
+      from the v1 submissions: rewritten for v2 as one model for each site, variable and position
+      (z, z_ref) of every variable the challenge configures, replacing v1's fixed list of
+      variables and depths; each forecast covers the days after the reference date.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -46,12 +53,16 @@ models:
     obs_uncertainty: false
     structural_uncertainty: false
     random_effects_uncertainty: false
-  - model_id: fableNNETAR
+  - model_id: fableNNETAR_benchmark
     long_name: Neural network autoregression (NNETAR) (statistical benchmark)
     description: >-
-      A feed-forward neural network autoregression (fable::NNETAR) fitted to the last three years of
-      each series, on the log scale for chlorophyll. The forecast is a bootstrapped ensemble. A
-      benchmark kept by the VERA team.
+      A feed-forward neural network autoregression (fable::NNETAR) fitted to the last three years
+      of each series, on the log scale for chlorophyll. The forecast is a bootstrapped ensemble. A
+      benchmark kept by the VERA team. Changes from the v1 submissions: rewritten for v2 as one
+      model for each site, variable and position (z, z_ref) of every variable the challenge
+      configures, replacing v1's fixed list of variables and depths; each forecast covers the days
+      after the reference date; 100 bootstrapped members instead of 500, fitted to the last three
+      years; it was fableNNETAR in v1.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -72,7 +83,10 @@ models:
     description: >-
       Facebook's Prophet (trend plus yearly and weekly seasonality) fitted to each series. Its 80%
       interval is converted to a standard deviation, giving a normal distribution at each day. A
-      benchmark kept by the VERA team.
+      benchmark kept by the VERA team. Changes from the v1 submissions: rewritten for v2 as one
+      model for each site, variable and position (z, z_ref) of every variable the challenge
+      configures, replacing v1's fixed list of variables and depths; each forecast covers the days
+      after the reference date.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -94,6 +108,10 @@ models:
       Simplex projection (rEDM) in a state space rebuilt from each series' own history, with the
       embedding dimension chosen by prediction skill. The forecast is a normal distribution whose
       spread grows with the square root of the lead time. A benchmark kept by the VERA team.
+      Changes from the v1 submissions: rewritten for v2 as one model for each site, variable and
+      position (z, z_ref) of every variable the challenge configures, replacing v1's fixed list of
+      variables and depths; each forecast covers the days after the reference date; fitted to the
+      last three years.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -114,7 +132,10 @@ models:
     description: >-
       Amazon's pretrained Chronos-Bolt time-series foundation model, given each series' last three
       years. The median is the mean and the 10-90% range gives the standard deviation of a normal
-      distribution at each day. A benchmark kept by the VERA team.
+      distribution at each day. A benchmark kept by the VERA team. Changes from the v1
+      submissions: rewritten for v2 as one model for each site, variable and position (z, z_ref)
+      of every variable the challenge configures, replacing v1's fixed list of variables and
+      depths; each forecast covers the days after the reference date; given the last three years.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -133,9 +154,12 @@ models:
   - model_id: monthly_mean
     long_name: Monthly mean (statistical benchmark)
     description: >-
-      Each forecast day gets the mean of its calendar month over the whole record, with the median of
-      the monthly standard deviations as its spread (a normal distribution). A benchmark kept by the
-      VERA team.
+      Each forecast day gets the mean of its calendar month over the whole record, with the median
+      of the monthly standard deviations as its spread (a normal distribution). A benchmark kept
+      by the VERA team. Changes from the v1 submissions: rewritten for v2 as one model for each
+      site, variable and position (z, z_ref) of every variable the challenge configures, replacing
+      v1's fixed list of variables and depths; each forecast covers the days after the reference
+      date.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -154,8 +178,11 @@ models:
   - model_id: persistence_constantSD
     long_name: Persistence with a constant spread (statistical benchmark)
     description: >-
-      The last observation carried forward, with the standard deviation of the day-to-day changes as a
-      constant spread (a normal distribution). A benchmark kept by the VERA team.
+      The last observation carried forward, with the standard deviation of the day-to-day changes
+      as a constant spread (a normal distribution). A benchmark kept by the VERA team. Changes
+      from the v1 submissions: rewritten for v2 as one model for each site, variable and position
+      (z, z_ref) of every variable the challenge configures, replacing v1's fixed list of
+      variables and depths; each forecast covers the days after the reference date.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -175,10 +202,12 @@ models:
     long_name: NOAA GFS and GEFS (seamless) ensemble (weather forecast)
     description: >-
       The NOAA GFS and GEFS (seamless) ensemble, downloaded from Open-Meteo for the Falling Creek
-      Reservoir met station and summarised to daily air temperature, humidity, rain, wind, shortwave
-      radiation and pressure. Submitted as an ensemble, one member per weather-model member. It
-      forecasts the weather, not the reservoir, and is offered so that participants can compare
-      weather forecasts with the met station's observations. Kept by the VERA team.
+      Reservoir met station and summarised to daily air temperature, humidity, rain, wind,
+      shortwave radiation and pressure. Submitted as an ensemble, one member per weather-model
+      member. It forecasts the weather, not the reservoir, and is offered so that participants can
+      compare weather forecasts with the met station's observations. Kept by the VERA team.
+      Changes from the v1 submissions: a weather variable the model gives only as missing values
+      is left out (v1 summed missing precipitation to 0), and only complete days are submitted.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -188,6 +217,7 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
+    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -198,11 +228,13 @@ models:
   - model_id: icon_seamless
     long_name: DWD ICON (seamless) ensemble (weather forecast)
     description: >-
-      The DWD ICON (seamless) ensemble, downloaded from Open-Meteo for the Falling Creek Reservoir met
-      station and summarised to daily air temperature, humidity, rain, wind, shortwave radiation and
-      pressure. Submitted as an ensemble, one member per weather-model member. It forecasts the
-      weather, not the reservoir, and is offered so that participants can compare weather forecasts
-      with the met station's observations. Kept by the VERA team.
+      The DWD ICON (seamless) ensemble, downloaded from Open-Meteo for the Falling Creek Reservoir
+      met station and summarised to daily air temperature, humidity, rain, wind, shortwave
+      radiation and pressure. Submitted as an ensemble, one member per weather-model member. It
+      forecasts the weather, not the reservoir, and is offered so that participants can compare
+      weather forecasts with the met station's observations. Kept by the VERA team. Changes from
+      the v1 submissions: a weather variable the model gives only as missing values is left out
+      (v1 summed missing precipitation to 0), and only complete days are submitted.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -212,6 +244,7 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
+    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -223,10 +256,12 @@ models:
     long_name: Environment Canada GEM global ensemble (weather forecast)
     description: >-
       The Environment Canada GEM global ensemble, downloaded from Open-Meteo for the Falling Creek
-      Reservoir met station and summarised to daily air temperature, humidity, rain, wind, shortwave
-      radiation and pressure. Submitted as an ensemble, one member per weather-model member. It
-      forecasts the weather, not the reservoir, and is offered so that participants can compare
-      weather forecasts with the met station's observations. Kept by the VERA team.
+      Reservoir met station and summarised to daily air temperature, humidity, rain, wind,
+      shortwave radiation and pressure. Submitted as an ensemble, one member per weather-model
+      member. It forecasts the weather, not the reservoir, and is offered so that participants can
+      compare weather forecasts with the met station's observations. Kept by the VERA team.
+      Changes from the v1 submissions: a weather variable the model gives only as missing values
+      is left out (v1 summed missing precipitation to 0), and only complete days are submitted.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -236,6 +271,7 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
+    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -247,10 +283,12 @@ models:
     long_name: ECMWF AIFS (0.25 degree) ensemble (weather forecast)
     description: >-
       The ECMWF AIFS (0.25 degree) ensemble, downloaded from Open-Meteo for the Falling Creek
-      Reservoir met station and summarised to daily air temperature, humidity, rain, wind, shortwave
-      radiation and pressure. Submitted as an ensemble, one member per weather-model member. It
-      forecasts the weather, not the reservoir, and is offered so that participants can compare
-      weather forecasts with the met station's observations. Kept by the VERA team.
+      Reservoir met station and summarised to daily air temperature, humidity, rain, wind,
+      shortwave radiation and pressure. Submitted as an ensemble, one member per weather-model
+      member. It forecasts the weather, not the reservoir, and is offered so that participants can
+      compare weather forecasts with the met station's observations. Kept by the VERA team.
+      Changes from the v1 submissions: a weather variable the model gives only as missing values
+      is left out (v1 summed missing precipitation to 0), and only complete days are submitted.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -260,6 +298,7 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
+    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -271,10 +310,12 @@ models:
     long_name: UK Met Office global ensemble (20 km) (weather forecast)
     description: >-
       The UK Met Office global ensemble (20 km), downloaded from Open-Meteo for the Falling Creek
-      Reservoir met station and summarised to daily air temperature, humidity, rain, wind, shortwave
-      radiation and pressure. Submitted as an ensemble, one member per weather-model member. It
-      forecasts the weather, not the reservoir, and is offered so that participants can compare
-      weather forecasts with the met station's observations. Kept by the VERA team.
+      Reservoir met station and summarised to daily air temperature, humidity, rain, wind,
+      shortwave radiation and pressure. Submitted as an ensemble, one member per weather-model
+      member. It forecasts the weather, not the reservoir, and is offered so that participants can
+      compare weather forecasts with the met station's observations. Kept by the VERA team.
+      Changes from the v1 submissions: a weather variable the model gives only as missing values
+      is left out (v1 summed missing precipitation to 0), and only complete days are submitted.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -284,6 +325,7 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
+    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -294,11 +336,14 @@ models:
   - model_id: ecmwf_ifs025
     long_name: ECMWF IFS (0.25 degree) ensemble (weather forecast)
     description: >-
-      The ECMWF IFS ensemble at 0.25 degrees (51 members, 15 days), downloaded from Open-Meteo for the
-      Falling Creek Reservoir met station and summarised to daily air temperature, humidity, rain,
-      wind, shortwave radiation and pressure. Submitted as an ensemble, one member per weather-model
-      member. It forecasts the weather, not the reservoir, and is offered so that participants can
-      compare weather forecasts with the met station's observations. Kept by the VERA team.
+      The ECMWF IFS ensemble at 0.25 degrees (51 members, 15 days), downloaded from Open-Meteo for
+      the Falling Creek Reservoir met station and summarised to daily air temperature, humidity,
+      rain, wind, shortwave radiation and pressure. Submitted as an ensemble, one member per
+      weather-model member. It forecasts the weather, not the reservoir, and is offered so that
+      participants can compare weather forecasts with the met station's observations. Kept by the
+      VERA team. Changes from the v1 submissions: a weather variable the model gives only as
+      missing values is left out (v1 summed missing precipitation to 0), and only complete days
+      are submitted.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -308,6 +353,7 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
+    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -318,12 +364,14 @@ models:
   - model_id: ncep_aigefs025
     long_name: NOAA AIGEFS (0.25 degree) ensemble (weather forecast)
     description: >-
-      NOAA's AI-based global ensemble forecast system AIGEFS at 0.25 degrees (31 members, 16 days),
-      downloaded from Open-Meteo for the Falling Creek Reservoir met station and summarised to daily
-      air temperature, humidity, rain, wind, shortwave radiation and pressure. Submitted as an
-      ensemble, one member per weather-model member. It forecasts the weather, not the reservoir, and
-      is offered so that participants can compare weather forecasts with the met station's
-      observations. Kept by the VERA team.
+      NOAA's AI-based global ensemble forecast system AIGEFS at 0.25 degrees (31 members, 16
+      days), downloaded from Open-Meteo for the Falling Creek Reservoir met station and summarised
+      to daily air temperature, humidity, rain, wind, shortwave radiation and pressure. Submitted
+      as an ensemble, one member per weather-model member. It forecasts the weather, not the
+      reservoir, and is offered so that participants can compare weather forecasts with the met
+      station's observations. Kept by the VERA team. Changes from the v1 submissions: a weather
+      variable the model gives only as missing values is left out (v1 summed missing precipitation
+      to 0), and only complete days are submitted.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -333,6 +381,7 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
+    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -343,12 +392,14 @@ models:
   - model_id: google_weathernext2_ensemble
     long_name: Google WeatherNext 2 ensemble (weather forecast)
     description: >-
-      Google DeepMind's WeatherNext 2 ensemble (64 members, 15 days), downloaded from Open-Meteo for
-      the Falling Creek Reservoir met station and summarised to daily air temperature, rain, wind and
-      pressure (it gives no humidity or shortwave radiation). Submitted as an ensemble, one member per
-      weather-model member. It forecasts the weather, not the reservoir, and is offered so that
-      participants can compare weather forecasts with the met station's observations. Kept by the VERA
-      team.
+      Google DeepMind's WeatherNext 2 ensemble (64 members, 15 days), downloaded from Open-Meteo
+      for the Falling Creek Reservoir met station and summarised to daily air temperature, rain,
+      wind and pressure (it gives no humidity or shortwave radiation). Submitted as an ensemble,
+      one member per weather-model member. It forecasts the weather, not the reservoir, and is
+      offered so that participants can compare weather forecasts with the met station's
+      observations. Kept by the VERA team. Changes from the v1 submissions: a weather variable the
+      model gives only as missing values is left out (v1 summed missing precipitation to 0), and
+      only complete days are submitted.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -358,6 +409,7 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
+    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -368,11 +420,14 @@ models:
   - model_id: ecmwf_seasonal_seamless
     long_name: ECMWF seasonal forecast, EC46 then SEAS5 (weather forecast)
     description: >-
-      The ECMWF seasonal forecast (EC46 for the first 46 days, then SEAS5, up to 214 days), downloaded from Open-Meteo for the
-      Falling Creek Reservoir met station and summarised to daily air temperature, humidity, rain,
-      wind, shortwave radiation and pressure. Submitted as an ensemble, one member per weather-model
-      member. It forecasts the weather, not the reservoir, and is offered so that participants can
-      compare weather forecasts with the met station's observations. Kept by the VERA team.
+      The ECMWF seasonal forecast (EC46 for the first 46 days, then SEAS5, up to 214 days),
+      downloaded from Open-Meteo for the Falling Creek Reservoir met station and summarised to
+      daily air temperature, humidity, rain, wind, shortwave radiation and pressure. Submitted as
+      an ensemble, one member per weather-model member. It forecasts the weather, not the
+      reservoir, and is offered so that participants can compare weather forecasts with the met
+      station's observations. Kept by the VERA team. Changes from the v1 submissions: a weather
+      variable the model gives only as missing values is left out (v1 summed missing precipitation
+      to 0), and only complete days are submitted.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"
@@ -382,6 +437,7 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
+    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -389,3 +445,377 @@ models:
     obs_uncertainty: false
     structural_uncertainty: false
     random_effects_uncertainty: false
+
+  # Participants' models, ported from LTREB-reservoirs/vera4cast_models (participants.yaml).
+  # Contact names are to be added by their authors.
+  - model_id: secchi_last3obs_mean
+    long_name: Secchi mean of last 3 observations
+    description: >-
+      Forecasts Secchi depth as the mean of the 3 most recent observations, carried forward week
+      by week for 4 weeks (each week's mean added back into the 3-value buffer); normal
+      distribution whose SD for each forecast week is the residual SD of 730 days of hindcasts. A
+      participant's model, run by the VERA team. Changes from the v1 submissions: none to the
+      model; it reads the v2 targets.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: empirical
+    dynamic: "Yes"
+    ic_uncertainty: "No"
+    has_parameters: "Yes and none are estimated from data"
+    parameter_uncertainty: "No"
+    assimilation: "No"
+    uses_drivers: "No"
+    driver_uncertainty: "No"
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: fableETS
+    long_name: fable ETS chlorophyll-a
+    description: >-
+      Exponential smoothing (fable::ETS) on log(chlorophyll-a + 0.001), fitted to interpolated
+      daily EXO chlorophyll-a at FCR and BVR; 500 bootstrapped members; bloom probability is the
+      share of members at or above 20 ug/L. A participant's model, run by the VERA team. Changes
+      from the v1 submissions: the bloom probability is the share of the 500 members at or above
+      20 ug/L (v1 divided their count by 1000, so it could not exceed 0.5).
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: empirical
+    dynamic: "Yes"
+    ic_uncertainty: "No"
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: "No"
+    assimilation: initial conditions
+    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
+    uses_drivers: "No"
+    driver_uncertainty: "No"
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: fableARIMA
+    long_name: fable ARIMA chlorophyll-a
+    description: >-
+      Automatic ARIMA (fable::ARIMA) on log(chlorophyll-a + 0.001), fitted to interpolated daily
+      EXO chlorophyll-a at FCR and BVR; 500 bootstrapped members; bloom probability is the share
+      of members at or above 20 ug/L. A participant's model, run by the VERA team. Changes from
+      the v1 submissions: the bloom probability is the share of the 500 members at or above 20
+      ug/L (v1 divided their count by 1000, so it could not exceed 0.5).
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: empirical
+    dynamic: "Yes"
+    ic_uncertainty: "No"
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: "No"
+    assimilation: initial conditions
+    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
+    uses_drivers: "No"
+    driver_uncertainty: "No"
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: fableNNETAR
+    long_name: fable NNETAR chlorophyll-a
+    description: >-
+      Neural network autoregression (fable::NNETAR) on log(chlorophyll-a + 0.001), fitted to
+      interpolated daily EXO chlorophyll-a at FCR and BVR; 500 bootstrapped members; bloom
+      probability is the share of members at or above 20 ug/L. A participant's model, run by the
+      VERA team. Changes from the v1 submissions: the bloom probability is the share of the 500
+      members at or above 20 ug/L (v1 divided their count by 1000, so it could not exceed 0.5).
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: machine learning
+    dynamic: "Yes"
+    ic_uncertainty: "No"
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: "No"
+    assimilation: initial conditions
+    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
+    uses_drivers: "No"
+    driver_uncertainty: "No"
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: fableNNETAR_focal
+    long_name: fable NNETAR focal variables
+    description: >-
+      Neural network autoregression (fable::NNETAR) per variable on gap-filled daily observations
+      of water temperature, dissolved oxygen, fDOM (surface sensor) and Secchi depth at FCR and
+      BVR; 500 bootstrapped members. A participant's model, run by the VERA team. Changes from the
+      v1 submissions: none to the model; it reads the v2 targets.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: machine learning
+    dynamic: "Yes"
+    ic_uncertainty: "No"
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: "No"
+    assimilation: initial conditions
+    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
+    uses_drivers: "No"
+    driver_uncertainty: "No"
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: fdom_AR_dwh
+    long_name: fDOM autoregressive model with weather and FLARE water temperature
+    description: >-
+      Linear AR(1) model of daily fDOM with shortwave radiation, precipitation and lagged
+      precipitation (NOAA GEFS) and the FLARE water temperature forecast as covariates; DOC from a
+      linear fDOM-DOC conversion. A participant's model, run by the VERA team. Changes from the v1
+      submissions: the model is fitted on daily mean rain and shortwave, the same daily means it
+      is forecast with (v1 fitted on the value at 00:00 UTC); a site whose inputs are missing no
+      longer stops the other site; weather is NOAA GEFS from dynamical.org.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: empirical
+    dynamic: "Yes"
+    ic_uncertainty: "Yes and not estimated from data"
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: "Yes"
+    assimilation: initial conditions
+    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
+    uses_drivers: "Yes"
+    driver_uncertainty: "Yes"
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: fDCMdepth_mp
+    long_name: Deep chlorophyll maximum depth random forest
+    description: >-
+      Quantile regression random forest for the depth of the chlorophyll maximum at FCR, with
+      Schmidt stability (from FLARE temperature profiles and bathymetry), FLARE Secchi depth, NOAA
+      GEFS air temperature and wind speed, and day of year as covariates; members are quantiles of
+      the conditional distribution. A participant's model, run by the VERA team. Changes from the
+      v1 submissions (where it never ran): a testing block that overwrote the inputs and a date
+      filter that dropped every observation are removed, and the final fit is a ranger quantile
+      regression forest as the code describes (v1 fitted randomForest but predicted with ranger's
+      interface); weather is NOAA GEFS from dynamical.org.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: machine learning
+    dynamic: "No"
+    ic_uncertainty: "No"
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: "No"
+    assimilation: "No"
+    uses_drivers: "Yes"
+    driver_uncertainty: "Yes"
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: beebake_CH4flux_ID
+    long_name: Daily CH4 flux multiple linear regression (air temperature, wind)
+    description: >-
+      Linear regression of daily CH4 flux at FCR on daily mean air temperature and wind speed,
+      driven by the 31-member NOAA GEFS forecast, with normal noise (residual SD) added to each
+      member. A participant's model, run by the VERA team. Changes from the v1 submissions: the
+      forecast is driven by the GEFS weather forecast (v1 read past weather for the forecast days,
+      so it had almost no forecast days); wind speed is computed from daily mean wind components;
+      weather is from dynamical.org.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: empirical
+    dynamic: "No"
+    ic_uncertainty: "No"
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: "No"
+    assimilation: "No"
+    uses_drivers: "Yes"
+    driver_uncertainty: "Yes"
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: co2_insitu_lm_Dom
+    long_name: In-situ CO2 autoregressive linear model
+    description: >-
+      Linear model of daily surface (0.1 m) CO2 at FCR on the previous day's CO2, air temperature,
+      chlorophyll-a and CO2 flux, run forward over the NOAA GEFS ensemble with initial-condition
+      and parameter (coefficient standard error) uncertainty. A participant's model, run by the
+      VERA team. Changes from the v1 submissions: none to the model; it reads the v2 targets and
+      NOAA GEFS weather from dynamical.org.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: empirical
+    dynamic: "Yes"
+    ic_uncertainty: "Yes"
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: "Yes"
+    assimilation: "No"
+    uses_drivers: "Yes"
+    driver_uncertainty: "Yes"
+    process_uncertainty: "No"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: llm.gemini2.5flash.ccc
+    long_name: Gemini 2.5 Flash water temperature forecast
+    description: >-
+      Google Gemini 2.5 Flash is prompted 8 times with the last three days of 1.6 m water
+      temperature at FCR and asked for a 35-day forecast; the forecast is the median and standard
+      deviation of the 8 answers. A participant's model, run by the VERA team. Changes from the v1
+      submissions: none to the model; it reads the v2 targets.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: machine learning
+    dynamic: "No"
+    ic_uncertainty: "No"
+    has_parameters: "Yes and none are estimated from data"
+    parameter_uncertainty: "No"
+    assimilation: "No"
+    uses_drivers: "No"
+    driver_uncertainty: "No"
+    process_uncertainty: "Yes and not estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: inflow_gefsClimAED
+    long_name: Inflow climatology and GEFS-driven regression for FLARE-AED
+    description: >-
+      Tunnel Branch inflow forecast; nutrients, CH4, CO2 and DIC from a day-of-year climatology
+      (31 normal draws per day), discharge from a linear model on daily and 5-day precipitation
+      and water temperature from a linear model on 5-day mean air temperature, both driven by the
+      31-member NOAA GEFS forecast. Used as inflow drivers by FLARE-AED. A participant's model,
+      run by the VERA team. Changes from the v1 submissions: the forecast precipitation fed to the
+      discharge model is now in mm per day, the units it is fitted on (v1 gave it about 1/3600 of
+      that, so its discharge was almost constant); gaps in the observations are interpolated in
+      date order (v1 filled the days after a gap with the last value); members are numbered 0-30
+      for every variable; weather is NOAA GEFS from dynamical.org.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: empirical
+    dynamic: "No"
+    ic_uncertainty: "No"
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: "No"
+    assimilation: "No"
+    uses_drivers: "Yes"
+    driver_uncertainty: "Yes"
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: inflow_ar_abp
+    long_name: Inflow AR model with precipitation
+    description: >-
+      Linear autoregressive model of daily Tunnel Branch inflow on its three previous days and the
+      previous day's precipitation, driven by the 31 NOAA GEFS precipitation members; parameters
+      sampled from their standard errors, with initial-condition and process (residual SD) noise.
+      A participant's model, run by the VERA team. Changes from the v1 submissions: the
+      precipitation driver is now in mm per day, the units the model is fitted on (v1 used 24
+      times the daily total); weather is NOAA GEFS from dynamical.org.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: empirical
+    dynamic: "Yes"
+    ic_uncertainty: "Yes and not estimated from data"
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: "Yes"
+    assimilation: "No"
+    uses_drivers: "Yes"
+    driver_uncertainty: "Yes"
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: spcond_AR_abp
+    long_name: Specific conductance AR model with residence time
+    description: >-
+      Linear autoregressive model of daily specific conductance at FCR 1.6 m on its three previous
+      days and log water residence time computed from the inflow_gefsClimAED inflow forecast;
+      31-member ensemble with initial-condition and process (residual SD) noise, driven by the
+      inflow forecast members. A participant's model, run by the VERA team. Changes from the v1
+      submissions: none to the model; it reads the v2 targets.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: empirical
+    dynamic: "Yes"
+    ic_uncertainty: "Yes and not estimated from data"
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: "No"
+    assimilation: "No"
+    uses_drivers: "Yes"
+    driver_uncertainty: "Yes"
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: spcond_RF_abp
+    long_name: Specific conductance random forest
+    description: >-
+      Random forest (500 trees) of daily specific conductance at FCR 1.6 m on inflow and 1.6 m
+      water temperature, driven by the ensemble means of the inflow_gefsClimAED inflow forecast
+      and the FLARE water temperature forecast; normal distribution with the residual SD on a 20%
+      hold-out. A participant's model, run by the VERA team. Changes from the v1 submissions: none
+      to the model; it reads the v2 targets.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: machine learning
+    dynamic: "No"
+    ic_uncertainty: "No"
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: "No"
+    assimilation: "No"
+    uses_drivers: "Yes"
+    driver_uncertainty: "No"
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: tmwb_inflow
+    long_name: Thornthwaite-Mather water balance inflow model for Beaverdam Reservoir
+    description: >-
+      Daily Thornthwaite-Mather water balance for the BVR watershed with snowmelt, temperature-
+      based PET and groundwater recharge, driven by each of the 31 NOAA GEFS members. Inflow
+      temperature is a regression on air temperature, DO is saturation at that temperature, and
+      nutrients and carbon are sampled from observed BVR inflow chemistry (EDI). A participant's
+      model, run by the VERA team. Changes from the v1 submissions: the water balance runs daily
+      (v1 ran each hour as a day, with the day's maximum and minimum temperature equal to that
+      hour's); an unused historical run that often failed is removed; weather is NOAA GEFS from
+      dynamical.org.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: process-based
+    dynamic: "Yes"
+    ic_uncertainty: "No"
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: "No"
+    assimilation: "No"
+    uses_drivers: "Yes"
+    driver_uncertainty: "Yes"
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
+  - model_id: chla_lstm_ed
+    long_name: Encoder-decoder LSTM for chlorophyll-a
+    description: >-
+      Encoder-decoder LSTM with an asymmetric Laplace mixture (CMAL) output forecasting
+      chlorophyll-a at Falling Creek Reservoir (1.6 m). The encoder reads the 90 previous days of
+      GEFS weather, Tunnel Branch inflow, static watershed features and lagged observed
+      chlorophyll; the decoder reads the GEFS ensemble median and 90% spread. Each day's
+      distribution is sampled into 100 members. A participant's model, run by the VERA team.
+      Changes from the v1 submissions: weather is NOAA GEFS from dynamical.org, prepared to match
+      the inputs the network was trained on (including the eastward and northward wind components,
+      which are swapped in the FLARE files it was trained with).
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    public_contact: "No"
+    model_type: machine learning
+    dynamic: "Yes"
+    ic_uncertainty: "No"
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: "No"
+    assimilation: "No"
+    uses_drivers: "Yes"
+    driver_uncertainty: "Yes"
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"

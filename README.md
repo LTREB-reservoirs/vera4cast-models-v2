@@ -7,10 +7,10 @@ registered as ordinary models, not as the challenge's reference baselines (`clim
 
 | Kind | Models | Needs |
 |---|---|---|
-| Statistical | `ETS`, `arima_no_covariate`, `fableNNETAR`, `vera_prophet`, `EDM`, `chronos2`, `monthly_mean`, `persistence_constantSD` | the challenge's targets |
+| Statistical | `ETS`, `arima_no_covariate`, `fableNNETAR_benchmark`, `vera_prophet`, `EDM`, `chronos2`, `monthly_mean`, `persistence_constantSD` | the challenge's targets |
 | Weather | `gfs_seamless`, `icon_seamless`, `gem_global`, `ecmwf_ifs025`, `ecmwf_aifs025`, `ukmo_global_ensemble_20km`, `ncep_aigefs025`, `google_weathernext2_ensemble` (air temperature, rain, wind and pressure only), `ecmwf_seasonal_seamless` | Open-Meteo |
 
-The model ids are those of version 1, except: `cfs` is now `ecmwf_seasonal_seamless` (Open-Meteo's seasonal API no longer offers NOAA CFS, only ECMWF's, up to 214 days); `ecmwf_ifs04` is now `ecmwf_ifs025` (Open-Meteo no longer fills the old one); `bom_access_global_ensemble` is retired (its data stopped in June 2025); `ncep_aigefs025` and `google_weathernext2_ensemble` are new. This repository holds code only: nothing is committed
+The model ids are those of version 1, except: `cfs` is now `ecmwf_seasonal_seamless` (Open-Meteo's seasonal API no longer offers NOAA CFS, only ECMWF's, up to 214 days); `ecmwf_ifs04` is now `ecmwf_ifs025` (Open-Meteo no longer fills the old one); `bom_access_global_ensemble` is retired (its data stopped in June 2025); `ncep_aigefs025` and `google_weathernext2_ensemble` are new. The v1 benchmark `fableNNETAR` is `fableNNETAR_benchmark` here, because Mary Lofton's participant model has the id `fableNNETAR`. This repository holds code only: nothing is committed
 as a forecast. Each run makes its forecast on the runner, has it checked and uploads it (named `<family>-<date>-<model_id>.parquet`, the bucket route's pattern) to the
 challenge's organizers-only submissions folder (`challenge submit`); the challenge's submissions
 stage reads it from there like any other file and deletes it once recorded.
@@ -27,6 +27,30 @@ Dockerfile             R, Python, PyTorch (CPU) and the pretrained Chronos model
 tests/                 offline tests with made-up targets
 .github/workflows/     models.yml, drivers.yml (daily), image.yml, check.yml
 ```
+
+## The participants' models
+
+Eighteen more models, by members of the VERA team and their students, come from
+[LTREB-reservoirs/vera4cast_models](https://github.com/LTREB-reservoirs/vera4cast_models) (v1). Each keeps its
+author's code in `model_code/<folder>/` and `R/<folder>/`, changed only where v2 needs it: the v2 targets
+(`z` and `z_ref` instead of `depth_m`), NOAA GEFS weather from dynamical.org instead of the FLARE GEFS files
+and Open-Meteo, one forecast per run for `REFERENCE_DATE`, and `submit_v2()` instead of vera4castHelpers. The
+shared pieces are in `R/participant_adapter.R`; each script's header says what changed, and the model
+descriptions in `challenge-model.yaml` list the bugs fixed from the v1 submissions.
+
+`participants.yaml` lists the scripts, their model ids, a `lag_days` for models whose inputs (another
+forecast) arrive late, and the secrets a model needs. The `participants` workflow (13:17 UTC) runs one job per
+script; `chla_lstm_ed` (Python) runs in its own uv environment. Run one by hand:
+
+```sh
+DRY_RUN=true Rscript model_code/fable_chla/run_workflow.R
+DRY_RUN=true REFERENCE_DATE=2026-11-15 Rscript model_code/inflow_aed/inflow_aed.R
+```
+
+Secrets beyond the store's key: `CCC_GEMINI_API_KEY` (the Gemini model) and `EDI_ACCESS_KEY` (optional, the
+BVR inflow chemistry of `tmwb_inflow`). Some models read forecasts of other models: `spcond_AR_abp` and
+`spcond_RF_abp` read `inflow_gefsClimAED` (still from the v1 archive), and `fdom_AR_dwh`, `fDCMdepth_mp` and
+`spcond_RF_abp` read FLARE's water temperature forecasts; when those are missing the model makes nothing that day.
 
 ## What is forecast
 

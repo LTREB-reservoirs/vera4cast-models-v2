@@ -20,7 +20,7 @@ binary:
 models:
   ETS: {shards: 2}
   arima_no_covariate: {shards: 2}
-  fableNNETAR: {train_days: 1095, shards: 4}
+  fableNNETAR_benchmark: {train_days: 1095, shards: 4}
   vera_prophet: {shards: 4}
   EDM: {train_days: 1095, shards: 6}
   chronos2: {train_days: 1095, shards: 3, chronos_model: "amazon/chronos-bolt-small"}

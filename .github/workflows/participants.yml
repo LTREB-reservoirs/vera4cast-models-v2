@@ -1,0 +1,125 @@
+# The participants' models (participants.yaml), once a day after the challenge's targets and the
+# GEFS weather are updated, and on demand: one job per model script, so one failing model does not
+# stop the others. Each script makes its forecast on the runner, has it checked and uploads it to the
+# challenge's organizers-only submissions folder.
+#
+# Manual runs: `name` (a participants.yaml entry, or chla_lstm_ed; blank for all), `date` (the run's
+# date; a model's lag_days is taken off it), or `from` and `to` for a backfill.
+name: participants
+
+on:
+  schedule:
+    - cron: '17 13 * * *'
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "An entry of participants.yaml, or chla_lstm_ed (blank = all)"
+        default: ''
+      date:
+        description: "The run's date, YYYY-MM-DD (blank = today)"
+        default: ''
+      from:
+        description: Backfill from this date (needs `to`)
+        default: ''
+      to:
+        description: Backfill to this date
+        default: ''
+      dry_run:
+        description: Make and check the forecasts, upload nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: matrix
+        env:
+          NAME: ${{ inputs.name }}
+        run: |
+          matrix=$(yq -o=json '.participants' participants.yaml | jq -c --arg only "$NAME" '
+            {include: [ .[] | select($only == "" or .name == $only)
+              | {name, script, lag: (.lag_days // 0)} ]}')
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: plan
+    if: ${{ needs.plan.outputs.matrix != '{"include":[]}' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    container: ghcr.io/ltreb-reservoirs/vera4cast-models-v2:latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+      S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+      # Only the job that needs a model's own secret gets it.
+      CCC_GEMINI_API_KEY: ${{ matrix.name == 'llm_temperature' && secrets.CCC_GEMINI_API_KEY || '' }}
+      EDI_ACCESS_KEY: ${{ matrix.name == 'tmwb_inflow' && secrets.EDI_ACCESS_KEY || '' }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      DATE: ${{ inputs.date }}
+      FROM: ${{ inputs.from }}
+      TO: ${{ inputs.to }}
+      SCRIPT: ${{ matrix.script }}
+      LAG: ${{ matrix.lag }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: ${{ matrix.name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$FROM" ]; then
+            dates=$(seq 0 $(( ( $(date -ud "${TO:-$(date -u +%F)}" +%s) - $(date -ud "$FROM" +%s) ) / 86400 )) |
+                    while read i; do date -ud "$FROM + $i day" +%F; done)
+          else
+            dates=${DATE:-$(date -u +%F)}
+          fi
+          status=0
+          for d in $dates; do
+            export REFERENCE_DATE=$(date -ud "$d - $LAG day" +%F)
+            echo "::group::$REFERENCE_DATE"
+            Rscript "$SCRIPT" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+  chla_lstm_ed:
+    if: ${{ inputs.name == '' || inputs.name == 'chla_lstm_ed' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+      S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      DATE: ${{ inputs.date }}
+      FROM: ${{ inputs.from }}
+      TO: ${{ inputs.to }}
+      PROJECT: model_code/chla_lstm_ed/environment
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+      - name: Install
+        run: uv sync --frozen --project "$PROJECT"
+      - name: chla_lstm_ed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$FROM" ]; then
+            dates=$(seq 0 $(( ( $(date -ud "${TO:-$(date -u +%F)}" +%s) - $(date -ud "$FROM" +%s) ) / 86400 )) |
+                    while read i; do date -ud "$FROM + $i day" +%F; done)
+          else
+            dates=${DATE:-$(date -u +%F)}
+          fi
+          status=0
+          for d in $dates; do
+            REFERENCE_DATE=$d uv run --frozen --project "$PROJECT" python model_code/chla_lstm_ed/chla_lstm_workflow.py || status=1
+          done
+          exit $status

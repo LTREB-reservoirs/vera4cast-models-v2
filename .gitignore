@@ -6,3 +6,8 @@ dry-run/
 .RData
 .Rproj.user/
 *.Rproj
+model_output/
+model_code/chla_lstm_ed/forecast_data/
+model_code/chla_lstm_ed/environment/.venv/
+__pycache__/
+Rplots.pdf

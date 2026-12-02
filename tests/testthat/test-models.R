@@ -80,7 +80,7 @@ test_that("every model of models.yaml has a function", {
   expect_setequal(names(settings$models), names(statistical_models))
   expect_equal(length(all_model_ids(settings)), 17)
   expect_false(any(c("ecmwf_ifs04", "bom_access_global_ensemble", "cfs") %in% all_model_ids(settings)))
-  expect_equal(model_settings(settings, "fableNNETAR")$train_days, 1095)
+  expect_equal(model_settings(settings, "fableNNETAR_benchmark")$train_days, 1095)
   expect_equal(model_settings(settings, "icon_seamless")$horizon, 7)
   expect_error(model_settings(settings, "nope"), "Unknown model")
 })

@@ -1,0 +1,52 @@
+# The participants' models ported from LTREB-reservoirs/vera4cast_models (v1). Each runs its own
+# script (model_code/<folder>/...), which reads the v2 targets and the dynamical.org weather through
+# R/participant_adapter.R and submits with submit_v2(). The participants workflow runs one job per
+# entry. `lag_days` sets the reference date to that many days before the run's date, for models whose
+# inputs (another forecast) are published a day or two late. `secrets` are passed to that job only.
+# chla_lstm_ed (Python, its own uv environment) has a job of its own in the workflow.
+participants:
+  - name: secchi_last3obs_mean
+    script: model_code/secchi_kkh/secchi_mean3_kkh.R
+    models: [secchi_last3obs_mean]
+  - name: fable_chla
+    script: model_code/fable_chla/run_workflow.R
+    models: [fableETS, fableARIMA, fableNNETAR]
+  - name: fableNNETAR_focal
+    script: model_code/fable_NNETAR_focal/nnetar_workflow.R
+    models: [fableNNETAR_focal]
+  - name: fdom_AR_dwh
+    script: model_code/fdom_dwh/model_workflow.R
+    models: [fdom_AR_dwh]
+    lag_days: 1          # needs the FLARE water temperature forecast of the reference date
+  - name: fDCMdepth_mp
+    script: model_code/fDCMdepth_mp/model_workflow.R
+    models: [fDCMdepth_mp]
+    lag_days: 1          # likewise
+  - name: beebake_CH4flux_ID
+    script: model_code/Bibek_CH4/dailyCH4_mlr_BK.R
+    models: [beebake_CH4flux_ID]
+  - name: co2_insitu_lm_Dom
+    script: model_code/co2_insitu_lm_Dom/co2_insitu_lm_Dom.R
+    models: [co2_insitu_lm_Dom]
+  - name: llm_temperature
+    script: model_code/LLM_temperature/LLM_temp.R
+    models: [llm.gemini2.5flash.ccc]
+    secrets: [CCC_GEMINI_API_KEY]
+  - name: inflow_gefsClimAED
+    script: model_code/inflow_aed/inflow_aed.R
+    models: [inflow_gefsClimAED]
+  - name: inflow_ar_abp
+    script: model_code/inflow_ar_abp/model_workflow.R
+    models: [inflow_ar_abp]
+  - name: spcond_AR_abp
+    script: model_code/spcond_ar_abp/model_workflow.R
+    models: [spcond_AR_abp]
+    lag_days: 2          # reads the inflow_gefsClimAED forecast, published 1-2 days late
+  - name: spcond_RF_abp
+    script: model_code/spcond_rf_abp/model_workflow.R
+    models: [spcond_RF_abp]
+    lag_days: 2          # likewise, and the FLARE water temperature forecast
+  - name: tmwb_inflow
+    script: model_code/inflow_tmwb/tmwb_inflow.R
+    models: [tmwb_inflow]
+    secrets: [EDI_ACCESS_KEY]   # optional: without it the BVR inflow chemistry is left out

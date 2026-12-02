@@ -193,7 +193,7 @@ model_chronos <- function(obs, reference_date, horizon, variable, settings) {
 statistical_models <- list(
   ETS = model_ets,
   arima_no_covariate = model_arima,
-  fableNNETAR = model_nnetar,
+  fableNNETAR_benchmark = model_nnetar,
   vera_prophet = model_prophet,
   EDM = model_edm,
   chronos2 = model_chronos,
