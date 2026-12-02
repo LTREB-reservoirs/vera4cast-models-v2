@@ -1,0 +1,4 @@
+# The challenge these models submit to. challengetools reads the targets, the sites and the
+# bucket from the challenge's configuration (the VERA v2 repository's main branch).
+project_id: vera4cast
+config: https://raw.githubusercontent.com/LTREB-reservoirs/vera4cast-challenge/main/challenge_configuration.yaml

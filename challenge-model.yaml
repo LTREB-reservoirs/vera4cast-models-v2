@@ -1,0 +1,365 @@
+# The sixteen models this repository submits to the VERA Forecasting Challenge through the
+# organizers' bucket route (registry row `LTREB-reservoirs/vera4cast-models-v2,bucket`). The
+# challenge reads this file only for the descriptions and to know the model ids are claimed here;
+# forecast files are uploaded to its submissions folder, not stored in this repository.
+# Each description answers the challenge's questions (`challenge check-model`).
+challenge: vera4cast
+models:
+  - model_id: ETS
+    long_name: Exponential smoothing (ETS) (statistical benchmark)
+    description: >-
+      Exponential smoothing state-space model (fable::ETS) fitted to each series' daily history, with
+      the model form chosen automatically (the log scale for chlorophyll). The forecast is a
+      bootstrapped ensemble from the model's residuals. A benchmark kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: empirical
+    dynamic: false
+    ic_uncertainty: false
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: false
+    assimilation: false
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: arima_no_covariate
+    long_name: ARIMA without covariates (statistical benchmark)
+    description: >-
+      Automatic ARIMA (fable::ARIMA) fitted to each series' daily history, with no covariates. The
+      forecast is a normal distribution at each day. A benchmark kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: empirical
+    dynamic: false
+    ic_uncertainty: false
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: false
+    assimilation: false
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: fableNNETAR
+    long_name: Neural network autoregression (NNETAR) (statistical benchmark)
+    description: >-
+      A feed-forward neural network autoregression (fable::NNETAR) fitted to the last three years of
+      each series, on the log scale for chlorophyll. The forecast is a bootstrapped ensemble. A
+      benchmark kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: machine learning
+    dynamic: false
+    ic_uncertainty: false
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: false
+    assimilation: false
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: vera_prophet
+    long_name: Prophet (statistical benchmark)
+    description: >-
+      Facebook's Prophet (trend plus yearly and weekly seasonality) fitted to each series. Its 80%
+      interval is converted to a standard deviation, giving a normal distribution at each day. A
+      benchmark kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: empirical
+    dynamic: false
+    ic_uncertainty: false
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: false
+    assimilation: false
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: EDM
+    long_name: Empirical dynamic modelling (EDM) (statistical benchmark)
+    description: >-
+      Simplex projection (rEDM) in a state space rebuilt from each series' own history, with the
+      embedding dimension chosen by prediction skill. The forecast is a normal distribution whose
+      spread grows with the square root of the lead time. A benchmark kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: empirical
+    dynamic: false
+    ic_uncertainty: false
+    has_parameters: "Yes and at least one is estimated from data"
+    parameter_uncertainty: false
+    assimilation: false
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: chronos2
+    long_name: Chronos-Bolt (statistical benchmark)
+    description: >-
+      Amazon's pretrained Chronos-Bolt time-series foundation model, given each series' last three
+      years. The median is the mean and the 10-90% range gives the standard deviation of a normal
+      distribution at each day. A benchmark kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: machine learning
+    dynamic: false
+    ic_uncertainty: false
+    has_parameters: "No"
+    parameter_uncertainty: false
+    assimilation: false
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "No"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: monthly_mean
+    long_name: Monthly mean (statistical benchmark)
+    description: >-
+      Each forecast day gets the mean of its calendar month over the whole record, with the median of
+      the monthly standard deviations as its spread (a normal distribution). A benchmark kept by the
+      VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: empirical
+    dynamic: false
+    ic_uncertainty: false
+    has_parameters: "Yes and none are estimated from data"
+    parameter_uncertainty: false
+    assimilation: false
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: persistence_constantSD
+    long_name: Persistence with a constant spread (statistical benchmark)
+    description: >-
+      The last observation carried forward, with the standard deviation of the day-to-day changes as a
+      constant spread (a normal distribution). A benchmark kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: empirical
+    dynamic: false
+    ic_uncertainty: false
+    has_parameters: "No"
+    parameter_uncertainty: false
+    assimilation: false
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes and estimated from data"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: gfs_seamless
+    long_name: NOAA GFS and GEFS (seamless) ensemble (weather forecast)
+    description: >-
+      The NOAA GFS and GEFS (seamless) ensemble, downloaded from Open-Meteo for the Falling Creek
+      Reservoir met station and summarised to daily air temperature, humidity, rain, wind, shortwave
+      radiation and pressure. Submitted as an ensemble, one member per weather-model member. It
+      forecasts the weather, not the reservoir, and is offered so that participants can compare
+      weather forecasts with the met station's observations. Kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: process-based
+    dynamic: true
+    ic_uncertainty: "Yes"
+    has_parameters: "No"
+    parameter_uncertainty: false
+    assimilation: initial conditions
+    assimilation_method: The weather centre's operational data assimilation (not done by VERA)
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: icon_seamless
+    long_name: DWD ICON (seamless) ensemble (weather forecast)
+    description: >-
+      The DWD ICON (seamless) ensemble, downloaded from Open-Meteo for the Falling Creek Reservoir met
+      station and summarised to daily air temperature, humidity, rain, wind, shortwave radiation and
+      pressure. Submitted as an ensemble, one member per weather-model member. It forecasts the
+      weather, not the reservoir, and is offered so that participants can compare weather forecasts
+      with the met station's observations. Kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: process-based
+    dynamic: true
+    ic_uncertainty: "Yes"
+    has_parameters: "No"
+    parameter_uncertainty: false
+    assimilation: initial conditions
+    assimilation_method: The weather centre's operational data assimilation (not done by VERA)
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: gem_global
+    long_name: Environment Canada GEM global ensemble (weather forecast)
+    description: >-
+      The Environment Canada GEM global ensemble, downloaded from Open-Meteo for the Falling Creek
+      Reservoir met station and summarised to daily air temperature, humidity, rain, wind, shortwave
+      radiation and pressure. Submitted as an ensemble, one member per weather-model member. It
+      forecasts the weather, not the reservoir, and is offered so that participants can compare
+      weather forecasts with the met station's observations. Kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: process-based
+    dynamic: true
+    ic_uncertainty: "Yes"
+    has_parameters: "No"
+    parameter_uncertainty: false
+    assimilation: initial conditions
+    assimilation_method: The weather centre's operational data assimilation (not done by VERA)
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: ecmwf_ifs04
+    long_name: ECMWF IFS (0.4 degree) ensemble (weather forecast)
+    description: >-
+      The ECMWF IFS (0.4 degree) ensemble, downloaded from Open-Meteo for the Falling Creek Reservoir
+      met station and summarised to daily air temperature, humidity, rain, wind, shortwave radiation
+      and pressure. Submitted as an ensemble, one member per weather-model member. It forecasts the
+      weather, not the reservoir, and is offered so that participants can compare weather forecasts
+      with the met station's observations. Kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: process-based
+    dynamic: true
+    ic_uncertainty: "Yes"
+    has_parameters: "No"
+    parameter_uncertainty: false
+    assimilation: initial conditions
+    assimilation_method: The weather centre's operational data assimilation (not done by VERA)
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: bom_access_global_ensemble
+    long_name: Australian Bureau of Meteorology ACCESS-GE ensemble (weather forecast)
+    description: >-
+      The Australian Bureau of Meteorology ACCESS-GE ensemble, downloaded from Open-Meteo for the
+      Falling Creek Reservoir met station and summarised to daily air temperature, humidity, rain,
+      wind, shortwave radiation and pressure. Submitted as an ensemble, one member per weather-model
+      member. It forecasts the weather, not the reservoir, and is offered so that participants can
+      compare weather forecasts with the met station's observations. Kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: process-based
+    dynamic: true
+    ic_uncertainty: "Yes"
+    has_parameters: "No"
+    parameter_uncertainty: false
+    assimilation: initial conditions
+    assimilation_method: The weather centre's operational data assimilation (not done by VERA)
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: ecmwf_aifs025
+    long_name: ECMWF AIFS (0.25 degree) ensemble (weather forecast)
+    description: >-
+      The ECMWF AIFS (0.25 degree) ensemble, downloaded from Open-Meteo for the Falling Creek
+      Reservoir met station and summarised to daily air temperature, humidity, rain, wind, shortwave
+      radiation and pressure. Submitted as an ensemble, one member per weather-model member. It
+      forecasts the weather, not the reservoir, and is offered so that participants can compare
+      weather forecasts with the met station's observations. Kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: process-based
+    dynamic: true
+    ic_uncertainty: "Yes"
+    has_parameters: "No"
+    parameter_uncertainty: false
+    assimilation: initial conditions
+    assimilation_method: The weather centre's operational data assimilation (not done by VERA)
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: ukmo_global_ensemble_20km
+    long_name: UK Met Office global ensemble (20 km) (weather forecast)
+    description: >-
+      The UK Met Office global ensemble (20 km), downloaded from Open-Meteo for the Falling Creek
+      Reservoir met station and summarised to daily air temperature, humidity, rain, wind, shortwave
+      radiation and pressure. Submitted as an ensemble, one member per weather-model member. It
+      forecasts the weather, not the reservoir, and is offered so that participants can compare
+      weather forecasts with the met station's observations. Kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: process-based
+    dynamic: true
+    ic_uncertainty: "Yes"
+    has_parameters: "No"
+    parameter_uncertainty: false
+    assimilation: initial conditions
+    assimilation_method: The weather centre's operational data assimilation (not done by VERA)
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: ecmwf_seasonal_seamless
+    long_name: ECMWF seasonal forecast, EC46 then SEAS5 (weather forecast)
+    description: >-
+      The ECMWF seasonal forecast (EC46 for the first 46 days, then SEAS5, up to 214 days), downloaded from Open-Meteo for the
+      Falling Creek Reservoir met station and summarised to daily air temperature, humidity, rain,
+      wind, shortwave radiation and pressure. Submitted as an ensemble, one member per weather-model
+      member. It forecasts the weather, not the reservoir, and is offered so that participants can
+      compare weather forecasts with the met station's observations. Kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: process-based
+    dynamic: true
+    ic_uncertainty: "Yes"
+    has_parameters: "No"
+    parameter_uncertainty: false
+    assimilation: initial conditions
+    assimilation_method: The weather centre's operational data assimilation (not done by VERA)
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false

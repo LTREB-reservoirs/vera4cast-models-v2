@@ -1,0 +1,44 @@
+# How each model of this repository runs. The models themselves are in R/models.R and
+# R/drivers.R; what the challenge forecasts (variables, sites, positions, horizons) is read from
+# the challenge's configuration, so a new variable there is picked up without a change here.
+
+defaults:
+  horizon: 35            # days ahead (capped at each variable's max_horizon in the challenge)
+  n_members: 100         # ensemble size of the models that make one (500 breaks the row limit)
+  min_observations: 30   # a series with fewer observations is not forecast
+  max_staleness_days: 400   # a series whose newest observation is older than this is not forecast
+  train_days: null       # use only this many days before the reference date (null: all)
+
+# Binary variables the models forecast from a continuous one: the binary variable is the chance
+# that the continuous one is above the threshold, at the same position (`_shallowest` and
+# `_deepest` follow). A binary variable that is not listed here is not forecast.
+binary:
+  Bloom_binary_mean: {from: Chla_ugL_mean, threshold: 20}
+
+# `shards` splits a heavy model's series over that many parallel jobs (set from the timings of a
+# dry run: each job must stay well under the 6 hour limit).
+models:
+  ETS: {shards: 2}
+  arima_no_covariate: {shards: 2}
+  fableNNETAR: {train_days: 1095, shards: 4}
+  vera_prophet: {shards: 4}
+  EDM: {train_days: 1095, shards: 6}
+  chronos2: {train_days: 1095, shards: 3, chronos_model: "amazon/chronos-bolt-small"}
+  monthly_mean: {}
+  persistence_constantSD: {}
+
+# The Open-Meteo weather models: daily meteorology at the sites of `drivers_group`'s column in the
+# challenge's site list, no targets needed. They can only be made for today: a download is the
+# forecast of the moment.
+drivers_group: Meteorology
+drivers:
+  gfs_seamless: {horizon: 35}
+  icon_seamless: {horizon: 7}
+  gem_global: {horizon: 32}
+  ecmwf_ifs04: {horizon: 10}
+  bom_access_global_ensemble: {horizon: 10}
+  ecmwf_aifs025: {horizon: 10}
+  ukmo_global_ensemble_20km: {horizon: 10}
+  # Open-Meteo's seasonal API no longer offers v1's `cfs` (NOAA CFS); its seasonal forecast is now
+  # ECMWF's (EC46 to 46 days, then SEAS5), at most 214 days.
+  ecmwf_seasonal_seamless: {horizon: 214, product: seasonal}

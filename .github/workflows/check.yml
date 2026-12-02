@@ -1,0 +1,23 @@
+# On every push and pull request: the model description, and the models' tests (no secrets, no
+# network beyond reading the challenge's files).
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: ghcr.io/ltreb-reservoirs/vera4cast-models-v2:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check challenge-model.yaml
+        run: python -m challenge_tools check-model challenge-model.yaml
+      - name: Run the tests
+        run: Rscript tests/testthat.R

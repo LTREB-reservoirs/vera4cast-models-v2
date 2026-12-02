@@ -1,0 +1,32 @@
+# The image the models run in: ghcr.io/ltreb-reservoirs/vera4cast-models-v2 (built by
+# .github/workflows/image.yml). R with the forecasting packages, and Python with the challenge
+# tools (the check and the upload) and, for Chronos, CPU PyTorch and the pretrained model.
+FROM rocker/tidyverse:4.4.2
+
+# The version of challenge-ci whose tools (R and Python) are used. Change it when the challenge
+# moves to a new engine release (the challenge's checks are the engine's).
+ARG ENGINE_REF=v0.2.0-rc.4
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3 python3-venv python3-pip git \
+ && rm -rf /var/lib/apt/lists/*
+
+# R packages. prophet comes as a binary (Posit Package Manager) so Stan is not compiled. rEDM is
+# pinned to the 1.x API the model was written for.
+RUN install2.r --error --skipinstalled remotes fable fabletools feasts tsibble imputeTS prophet \
+      urca distributional nanoparquet reticulate yaml withr \
+ && Rscript -e 'remotes::install_version("rEDM", version = "1.15.4", upgrade = "never")' \
+ && Rscript -e 'remotes::install_github("FLARE-forecast/RopenMeteo", upgrade = "never")' \
+ && Rscript -e "remotes::install_github('rqthomas/challenge-ci', ref = '${ENGINE_REF}', subdir = 'tools/r', upgrade = 'never')"
+
+# Python: the challenge tools, and Chronos on CPU PyTorch, with the model downloaded now so a run
+# does not depend on Hugging Face being reachable.
+ENV VIRTUAL_ENV=/opt/venv
+RUN python3 -m venv $VIRTUAL_ENV
+ENV PATH="$VIRTUAL_ENV/bin:$PATH" PYTHON=/opt/venv/bin/python RETICULATE_PYTHON=/opt/venv/bin/python
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
+ && pip install --no-cache-dir numpy chronos-forecasting \
+      "challenge-tools[s3,parquet] @ git+https://github.com/rqthomas/challenge-ci@${ENGINE_REF}#subdirectory=tools/python" \
+ && python -c "from chronos import BaseChronosPipeline; BaseChronosPipeline.from_pretrained('amazon/chronos-bolt-small', device_map='cpu')"
+
+WORKDIR /work

@@ -1,0 +1,8 @@
+# Forecast files are made on the runner, checked and uploaded; nothing is committed.
+forecasts/*
+!forecasts/.gitkeep
+dry-run/
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj
