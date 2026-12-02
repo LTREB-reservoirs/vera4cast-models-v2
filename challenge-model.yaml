@@ -1,4 +1,4 @@
-# The sixteen models this repository submits to the VERA Forecasting Challenge through the
+# The seventeen models this repository submits to the VERA Forecasting Challenge through the
 # organizers' bucket route (registry row `LTREB-reservoirs/vera4cast-models-v2,bucket`). The
 # challenge reads this file only for the descriptions and to know the model ids are claimed here;
 # forecast files are uploaded to its submissions folder, not stored in this repository.
@@ -243,54 +243,6 @@ models:
     obs_uncertainty: false
     structural_uncertainty: false
     random_effects_uncertainty: false
-  - model_id: ecmwf_ifs04
-    long_name: ECMWF IFS (0.4 degree) ensemble (weather forecast)
-    description: >-
-      The ECMWF IFS (0.4 degree) ensemble, downloaded from Open-Meteo for the Falling Creek Reservoir
-      met station and summarised to daily air temperature, humidity, rain, wind, shortwave radiation
-      and pressure. Submitted as an ensemble, one member per weather-model member. It forecasts the
-      weather, not the reservoir, and is offered so that participants can compare weather forecasts
-      with the met station's observations. Kept by the VERA team.
-    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
-    contact_name: VERA forecasting team
-    public_contact: "No"
-    model_type: process-based
-    dynamic: true
-    ic_uncertainty: "Yes"
-    has_parameters: "No"
-    parameter_uncertainty: false
-    assimilation: initial conditions
-    assimilation_method: The weather centre's operational data assimilation (not done by VERA)
-    uses_drivers: false
-    driver_uncertainty: false
-    process_uncertainty: "Yes"
-    obs_uncertainty: false
-    structural_uncertainty: false
-    random_effects_uncertainty: false
-  - model_id: bom_access_global_ensemble
-    long_name: Australian Bureau of Meteorology ACCESS-GE ensemble (weather forecast)
-    description: >-
-      The Australian Bureau of Meteorology ACCESS-GE ensemble, downloaded from Open-Meteo for the
-      Falling Creek Reservoir met station and summarised to daily air temperature, humidity, rain,
-      wind, shortwave radiation and pressure. Submitted as an ensemble, one member per weather-model
-      member. It forecasts the weather, not the reservoir, and is offered so that participants can
-      compare weather forecasts with the met station's observations. Kept by the VERA team.
-    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
-    contact_name: VERA forecasting team
-    public_contact: "No"
-    model_type: process-based
-    dynamic: true
-    ic_uncertainty: "Yes"
-    has_parameters: "No"
-    parameter_uncertainty: false
-    assimilation: initial conditions
-    assimilation_method: The weather centre's operational data assimilation (not done by VERA)
-    uses_drivers: false
-    driver_uncertainty: false
-    process_uncertainty: "Yes"
-    obs_uncertainty: false
-    structural_uncertainty: false
-    random_effects_uncertainty: false
   - model_id: ecmwf_aifs025
     long_name: ECMWF AIFS (0.25 degree) ensemble (weather forecast)
     description: >-
@@ -323,6 +275,80 @@ models:
       radiation and pressure. Submitted as an ensemble, one member per weather-model member. It
       forecasts the weather, not the reservoir, and is offered so that participants can compare
       weather forecasts with the met station's observations. Kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: process-based
+    dynamic: true
+    ic_uncertainty: "Yes"
+    has_parameters: "No"
+    parameter_uncertainty: false
+    assimilation: initial conditions
+    assimilation_method: The weather centre's operational data assimilation (not done by VERA)
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: ecmwf_ifs025
+    long_name: ECMWF IFS (0.25 degree) ensemble (weather forecast)
+    description: >-
+      The ECMWF IFS ensemble at 0.25 degrees (51 members, 15 days), downloaded from Open-Meteo for the
+      Falling Creek Reservoir met station and summarised to daily air temperature, humidity, rain,
+      wind, shortwave radiation and pressure. Submitted as an ensemble, one member per weather-model
+      member. It forecasts the weather, not the reservoir, and is offered so that participants can
+      compare weather forecasts with the met station's observations. Kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: process-based
+    dynamic: true
+    ic_uncertainty: "Yes"
+    has_parameters: "No"
+    parameter_uncertainty: false
+    assimilation: initial conditions
+    assimilation_method: The weather centre's operational data assimilation (not done by VERA)
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: ncep_aigefs025
+    long_name: NOAA AIGEFS (0.25 degree) ensemble (weather forecast)
+    description: >-
+      NOAA's AI-based global ensemble forecast system AIGEFS at 0.25 degrees (31 members, 16 days),
+      downloaded from Open-Meteo for the Falling Creek Reservoir met station and summarised to daily
+      air temperature, humidity, rain, wind, shortwave radiation and pressure. Submitted as an
+      ensemble, one member per weather-model member. It forecasts the weather, not the reservoir, and
+      is offered so that participants can compare weather forecasts with the met station's
+      observations. Kept by the VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: process-based
+    dynamic: true
+    ic_uncertainty: "Yes"
+    has_parameters: "No"
+    parameter_uncertainty: false
+    assimilation: initial conditions
+    assimilation_method: The weather centre's operational data assimilation (not done by VERA)
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "Yes"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: google_weathernext2_ensemble
+    long_name: Google WeatherNext 2 ensemble (weather forecast)
+    description: >-
+      Google DeepMind's WeatherNext 2 ensemble (64 members, 15 days), downloaded from Open-Meteo for
+      the Falling Creek Reservoir met station and summarised to daily air temperature, rain, wind and
+      pressure (it gives no humidity or shortwave radiation). Submitted as an ensemble, one member per
+      weather-model member. It forecasts the weather, not the reservoir, and is offered so that
+      participants can compare weather forecasts with the met station's observations. Kept by the VERA
+      team.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"

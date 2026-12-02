@@ -35,10 +35,14 @@ drivers:
   gfs_seamless: {horizon: 35}
   icon_seamless: {horizon: 7}
   gem_global: {horizon: 32}
-  ecmwf_ifs04: {horizon: 10}
-  bom_access_global_ensemble: {horizon: 10}
+  ecmwf_ifs025: {horizon: 15}      # replaces v1's ecmwf_ifs04, which Open-Meteo no longer fills
   ecmwf_aifs025: {horizon: 10}
   ukmo_global_ensemble_20km: {horizon: 10}
+  ncep_aigefs025: {horizon: 16}
+  # WeatherNext 2 gives no humidity or shortwave radiation: only these variables are submitted.
+  google_weathernext2_ensemble:
+    horizon: 15
+    variables: [AirTemp_C_mean, Rain_mm_sum, WindSpeed_ms_mean, BP_kPa_mean]
   # Open-Meteo's seasonal API no longer offers v1's `cfs` (NOAA CFS); its seasonal forecast is now
   # ECMWF's (EC46 to 46 days, then SEAS5), at most 214 days.
   ecmwf_seasonal_seamless: {horizon: 214, product: seasonal}

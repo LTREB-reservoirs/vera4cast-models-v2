@@ -53,6 +53,7 @@ if (is_driver) {
   sites <- readr::read_csv(challengetools::challenge_url("sites_url"), show_col_types = FALSE, progress = FALSE)
   sites <- sites[sites[[tolower(group)]] %in% c(1, TRUE), ]
   met_variables <- variables$variable[variables$group == group]
+  if (!is.null(ms$variables)) met_variables <- intersect(met_variables, unlist(ms$variables))
   for (date in as.list(dates)) {
     date <- as.Date(date, origin = "1970-01-01")
     if (date != today) {

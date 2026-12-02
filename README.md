@@ -1,16 +1,16 @@
 # VERA models, version 2
 
 The VERA team's own models for the [VERA Forecasting Challenge, version 2](https://github.com/LTREB-reservoirs/vera4cast-challenge):
-eight statistical benchmarks and eight Open-Meteo weather models, run every day. They are
+eight statistical benchmarks and nine Open-Meteo weather models, run every day. They are
 registered as ordinary models, not as the challenge's reference baselines (`climatology`,
 `persistenceRW` and `mean`, which the challenge makes itself).
 
 | Kind | Models | Needs |
 |---|---|---|
 | Statistical | `ETS`, `arima_no_covariate`, `fableNNETAR`, `vera_prophet`, `EDM`, `chronos2`, `monthly_mean`, `persistence_constantSD` | the challenge's targets |
-| Weather | `gfs_seamless`, `icon_seamless`, `gem_global`, `ecmwf_ifs04`, `bom_access_global_ensemble`, `ecmwf_aifs025`, `ukmo_global_ensemble_20km`, `ecmwf_seasonal_seamless` | Open-Meteo |
+| Weather | `gfs_seamless`, `icon_seamless`, `gem_global`, `ecmwf_ifs025`, `ecmwf_aifs025`, `ukmo_global_ensemble_20km`, `ncep_aigefs025`, `google_weathernext2_ensemble` (air temperature, rain, wind and pressure only), `ecmwf_seasonal_seamless` | Open-Meteo |
 
-The model ids are those of version 1, except that v1's `cfs` is now `ecmwf_seasonal_seamless`: Open-Meteo's seasonal API no longer offers NOAA CFS, only ECMWF's seasonal forecast (up to 214 days). This repository holds code only: nothing is committed
+The model ids are those of version 1, except: `cfs` is now `ecmwf_seasonal_seamless` (Open-Meteo's seasonal API no longer offers NOAA CFS, only ECMWF's, up to 214 days); `ecmwf_ifs04` is now `ecmwf_ifs025` (Open-Meteo no longer fills the old one); `bom_access_global_ensemble` is retired (its data stopped in June 2025); `ncep_aigefs025` and `google_weathernext2_ensemble` are new. This repository holds code only: nothing is committed
 as a forecast. Each run makes its forecast on the runner, has it checked and uploads it to the
 challenge's organizers-only submissions folder (`challenge submit`); the challenge's submissions
 stage reads it from there like any other file and deletes it once recorded.
@@ -18,7 +18,7 @@ stage reads it from there like any other file and deletes it once recorded.
 ```
 challenge.yaml         which challenge (its configuration file); everything else is read from it
 models.yaml            how each model runs: horizon, ensemble size, training window, shards, binary variables
-challenge-model.yaml   the descriptions of the sixteen models (the challenge's model questions)
+challenge-model.yaml   the descriptions of the seventeen models (the challenge's model questions)
 run_model.R            Rscript run_model.R <model_id> [--date | --from --to] [--shard i/n] [--force]
 R/models.R             the eight statistical models, each a function of one series
 R/drivers.R            the Open-Meteo downloads and their daily summaries

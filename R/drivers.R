@@ -11,8 +11,9 @@ daily_meteorology <- function(raw, per_day) {
     dplyr::mutate(date = lubridate::as_date(.data$datetime)) |>
     dplyr::select(-dplyr::any_of("unit")) |>
     tidyr::pivot_wider(names_from = "variable", values_from = "prediction")
-  # A variable the model does not give (or gives only as NA) is left out, not summed to zero.
-  summarise_day <- function(values, fn) if (all(is.na(values))) NA_real_ else fn(values, na.rm = TRUE)
+  # A variable the model does not give, or gives incompletely, is left out (not summed to zero).
+  # A day needs all of its values: a model's run that ends mid-day, or a model with holes, gives NA.
+  summarise_day <- function(values, fn) if (sum(!is.na(values)) < per_day) NA_real_ else fn(values, na.rm = TRUE)
   column <- function(name) if (name %in% names(wide)) wide[[name]] else rep(NA_real_, nrow(wide))
   wide$relative_humidity_2m <- column("relative_humidity_2m")
   wide$precipitation <- column("precipitation")
