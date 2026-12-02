@@ -27,6 +27,10 @@ on:
         description: Make and check the forecasts, upload nothing
         type: boolean
         default: false
+      force:
+        description: "Make a forecast the challenge has already processed (it keeps the first, so this only adds what is new)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -65,10 +69,11 @@ jobs:
       DATE: ${{ inputs.date }}
       FROM: ${{ inputs.from }}
       TO: ${{ inputs.to }}
+      FORCE: ${{ inputs.force && '--force' || '' }}
     steps:
       - uses: actions/checkout@v6
       - name: ${{ matrix.model }} ${{ matrix.shard }}
         run: |
           args=""
           if [ -n "$FROM" ]; then args="--from $FROM --to ${TO:-$(date -u +%F)}"; elif [ -n "$DATE" ]; then args="--date $DATE"; fi
-          Rscript run_model.R "${{ matrix.model }}" --shard "${{ matrix.shard }}" $args
+          Rscript run_model.R "${{ matrix.model }}" --shard "${{ matrix.shard }}" $args $FORCE

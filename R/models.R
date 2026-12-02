@@ -159,17 +159,23 @@ model_edm <- function(obs, reference_date, horizon, variable, settings) {
 # and the 10-90% range as a standard deviation. The pipeline is loaded once per run.
 chronos_state <- new.env()
 
-model_chronos <- function(obs, reference_date, horizon, variable, settings) {
+# Load Python and the pretrained pipeline once. run_model.R calls it before the first series, so a
+# broken Python setup fails the run once with its own message, not once per series.
+chronos_load <- function(settings) {
+  if (!is.null(chronos_state$pipeline)) return(invisible(chronos_state))
   rlang::check_installed("reticulate")
+  chronos <- reticulate::import("chronos")
+  torch <- reticulate::import("torch")
+  chronos_state$torch <- torch
+  chronos_state$pipeline <- chronos$BaseChronosPipeline$from_pretrained(
+    settings$chronos_model %||% "amazon/chronos-bolt-small", device_map = "cpu",
+    torch_dtype = torch$float32)
+  invisible(chronos_state)
+}
+
+model_chronos <- function(obs, reference_date, horizon, variable, settings) {
   if (nrow(obs) < settings$min_observations) return(NULL)
-  if (is.null(chronos_state$pipeline)) {
-    chronos <- reticulate::import("chronos")
-    torch <- reticulate::import("torch")
-    chronos_state$torch <- torch
-    chronos_state$pipeline <- chronos$BaseChronosPipeline$from_pretrained(
-      settings$chronos_model %||% "amazon/chronos-bolt-small", device_map = "cpu",
-      torch_dtype = torch$float32)
-  }
+  chronos_load(settings)
   full <- fill_days(obs, max(obs$datetime))
   values <- imputeTS::na_interpolation(full$observation)
   steps <- as.numeric(as.Date(reference_date) - max(obs$datetime)) + horizon

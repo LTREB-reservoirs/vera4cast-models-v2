@@ -76,6 +76,7 @@ if (is_driver) {
   }
 } else {
   model_fn <- statistical_models[[model_id]]
+  if (model_id == "chronos2") chronos_load(ms)   # a broken Python setup fails here, once
   targets <- lapply(groups, function(g) challengetools::read_targets(g$targets_url))
   for (date in as.list(dates)) {
     date <- as.Date(date, origin = "1970-01-01")
