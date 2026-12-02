@@ -65,16 +65,17 @@ forecast_table <- function(rows, model_id, reference_date, project_id) {
 #' Write a forecast table as parquet files, one per family
 #'
 #' A file holds one family (`normal`, `ensemble` or `bernoulli`), so a model that also makes
-#' binary variables writes two: `forecasts/<model_id>-<date>[-<shard>][-<family>].parquet`, the
-#' family in the name only when there is more than one.
+#' binary variables writes two. The challenge's bucket route reads a file's model from its name,
+#' `<first part>-<YYYY-MM-DD>-<model_id>.parquet`, where the first part has no `-`: here the family,
+#' and `_s<i>` for a shard, so the files of one model and day do not share a name.
 #'
 #' @return The paths written.
 write_forecast <- function(table, model_id, reference_date, shard = NULL, dir = "forecasts") {
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
   parts <- split(table, table$family)
   vapply(names(parts), function(family) {
-    name <- paste0(model_id, "-", as.Date(reference_date), if (!is.null(shard)) paste0("-", shard),
-                   if (length(parts) > 1) paste0("-", family), ".parquet")
+    name <- paste0(family, if (!is.null(shard)) paste0("_s", shard), "-", as.Date(reference_date),
+                   "-", model_id, ".parquet")
     path <- file.path(dir, name)
     nanoparquet::write_parquet(as.data.frame(parts[[family]]), path)
     path
@@ -94,7 +95,7 @@ already_processed <- function(model_id, reference_date, results_url = NULL) {
                       error = function(e) NULL, warning = function(w) NULL)
   if (is.null(results) || !all(c("file", "status") %in% names(results))) return(FALSE)
   any(results$status == "processed" &
-        grepl(paste0(model_id, "-", as.Date(reference_date)), results$file, fixed = TRUE))
+        grepl(paste0("-", as.Date(reference_date), "-", model_id, "\\.parquet$"), results$file))
 }
 
 #' Check a forecast file and upload it (`DRY_RUN=true` checks only)

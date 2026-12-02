@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 30
     container: ghcr.io/ltreb-reservoirs/vera4cast-models-v2:latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Check challenge-model.yaml
         run: python -m challenge_tools check-model challenge-model.yaml
       - name: Run the tests

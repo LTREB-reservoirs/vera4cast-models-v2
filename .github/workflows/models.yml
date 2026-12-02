@@ -38,7 +38,7 @@ jobs:
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - id: matrix
         env:
           MODEL: ${{ inputs.model }}
@@ -66,7 +66,7 @@ jobs:
       FROM: ${{ inputs.from }}
       TO: ${{ inputs.to }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: ${{ matrix.model }} ${{ matrix.shard }}
         run: |
           args=""

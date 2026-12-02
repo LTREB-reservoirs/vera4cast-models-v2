@@ -1,4 +1,9 @@
 ref <- as.Date("2026-06-01")
+# The engine's parse_submission_filename(): <theme>-<YYYY-MM-DD>-<model_id>.<extension>
+parse_name <- function(file) {
+  m <- regmatches(file, regexec("^([^-]+)-([0-9]{4}-[0-9]{2}-[0-9]{2})-(.+)\\.(csv\\.gz|csv|nc|parquet)$", file))[[1]]
+  list(theme = m[2], date = m[3], model_id = m[4])
+}
 variables <- tibble(variable = c("Temp_C_mean", "Chla_ugL_mean", "Bloom_binary_mean"),
                     duration = "P1D", max_horizon = 35)
 binary <- list(Bloom_binary_mean = list(from = "Chla_ugL_mean", threshold = 20))
@@ -69,7 +74,7 @@ test_that("a forecast file is parquet named for the model, the date and the shar
   rows <- mutate(normal_rows(ref + 1, 1, 1), site_id = "fcre", variable = "x", z = NA_real_, z_ref = NA_character_)
   dir <- withr::local_tempdir()
   path <- write_forecast(forecast_table(rows, "ETS", ref, "p"), "ETS", ref, 2, dir)
-  expect_equal(basename(path), "ETS-2026-06-01-2.parquet")
+  expect_equal(basename(path), "normal_s2-2026-06-01-ETS.parquet")
   back <- nanoparquet::read_parquet(path)
   expect_equal(nrow(back), 2)
   expect_true(inherits(back$datetime, "POSIXct"))
@@ -81,7 +86,7 @@ test_that("a model with binary variables writes one file per family", {
   bern <- mutate(to_binary_rows(normal, 0), site_id = "fcre", variable = "Bloom", z = NA_real_, z_ref = NA_character_)
   dir <- withr::local_tempdir()
   paths <- write_forecast(forecast_table(bind_rows(normal, bern), "ETS", ref, "p"), "ETS", ref, NULL, dir)
-  expect_setequal(basename(paths), c("ETS-2026-06-01-normal.parquet", "ETS-2026-06-01-bernoulli.parquet"))
+  expect_setequal(basename(paths), c("normal-2026-06-01-ETS.parquet", "bernoulli-2026-06-01-ETS.parquet"))
   expect_true(all(vapply(paths, function(p) length(unique(nanoparquet::read_parquet(p)$family)), 1L) == 1))
 })
 
@@ -95,10 +100,22 @@ test_that("shards split the series evenly and together make all of them", {
 
 test_that("a model already processed is recognised from the published results, and failures mean no", {
   dir <- withr::local_tempdir()
-  utils::write.csv(data.frame(file = c("ETS-2026-06-01.parquet", "ETS-2026-06-02.parquet"),
+  utils::write.csv(data.frame(file = c("normal-2026-06-01-ETS.parquet", "normal-2026-06-02-ETS.parquet"),
                               status = c("processed", "invalid")), file.path(dir, "ETS.csv"), row.names = FALSE)
   expect_true(already_processed("ETS", "2026-06-01", dir))
   expect_false(already_processed("ETS", "2026-06-02", dir))   # not processed
   expect_false(already_processed("ETS", "2026-06-05", dir))
   expect_false(already_processed("nothing", "2026-06-01", dir))
+})
+
+test_that("the file names follow the bucket route's pattern, so the challenge reads the model from them", {
+  skip_if_not_installed("nanoparquet")
+  rows <- mutate(normal_rows(ref + 1, 1, 1), site_id = "fcre", variable = "x", z = NA_real_, z_ref = NA_character_)
+  dir <- withr::local_tempdir()
+  for (id in c("ETS", "monthly_mean", "persistence_constantSD", "ecmwf_seasonal_seamless")) {
+    path <- write_forecast(forecast_table(rows, id, ref, "p"), id, ref, 3, dir)
+    parsed <- parse_name(basename(path))
+    expect_equal(parsed$model_id, id)
+    expect_equal(parsed$date, "2026-06-01")
+  }
 })

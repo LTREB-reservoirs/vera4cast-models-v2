@@ -11,7 +11,7 @@ registered as ordinary models, not as the challenge's reference baselines (`clim
 | Weather | `gfs_seamless`, `icon_seamless`, `gem_global`, `ecmwf_ifs025`, `ecmwf_aifs025`, `ukmo_global_ensemble_20km`, `ncep_aigefs025`, `google_weathernext2_ensemble` (air temperature, rain, wind and pressure only), `ecmwf_seasonal_seamless` | Open-Meteo |
 
 The model ids are those of version 1, except: `cfs` is now `ecmwf_seasonal_seamless` (Open-Meteo's seasonal API no longer offers NOAA CFS, only ECMWF's, up to 214 days); `ecmwf_ifs04` is now `ecmwf_ifs025` (Open-Meteo no longer fills the old one); `bom_access_global_ensemble` is retired (its data stopped in June 2025); `ncep_aigefs025` and `google_weathernext2_ensemble` are new. This repository holds code only: nothing is committed
-as a forecast. Each run makes its forecast on the runner, has it checked and uploads it to the
+as a forecast. Each run makes its forecast on the runner, has it checked and uploads it (named `<family>-<date>-<model_id>.parquet`, the bucket route's pattern) to the
 challenge's organizers-only submissions folder (`challenge submit`); the challenge's submissions
 stage reads it from there like any other file and deletes it once recorded.
 

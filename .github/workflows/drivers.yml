@@ -22,7 +22,7 @@ jobs:
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - id: matrix
         run: |
           echo "matrix=$(yq -o=json -I=0 '{"model": (.drivers | keys)}' models.yaml)" >> "$GITHUB_OUTPUT"
@@ -40,5 +40,5 @@ jobs:
       S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
       DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: Rscript run_model.R "${{ matrix.model }}"
