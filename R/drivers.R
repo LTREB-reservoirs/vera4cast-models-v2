@@ -59,7 +59,8 @@ driver_rows <- function(raw, reference_date, variables, per_day = 24) {
 #' @param settings That model's settings: `horizon`, `product` (`seasonal` or the default
 #'   ensemble).
 #' @param site One row of the site list with `site_id`, `latitude` and `longitude`.
-download_driver <- function(model_id, settings, site) {
+download_driver <- function(model_id, settings, site, reference_date = NULL) {
+  if (identical(settings$product, "dynamical")) return(download_dynamical(site, reference_date, settings))
   rlang::check_installed("ropenmeteo")
   seasonal <- identical(settings$product, "seasonal")
   raw <- if (seasonal) {
@@ -74,4 +75,39 @@ download_driver <- function(model_id, settings, site) {
       variables = ropenmeteo::glm_variables(product = "ensemble_forecast", time_step = "hourly"))
   }
   raw
+}
+
+# NOAA GEFS from dynamical.org: the 00 UTC run of the reference date, hourly (the tools' reader makes
+# hourly values from the 3-/6-hourly steps; see `challenge weather --help`), in the shape the
+# Open-Meteo downloads have, so daily_meteorology() summarises it the same way. Wind speed is worked
+# out at each hour from the u and v components. An average (precipitation, radiation) is given for
+# the hour ending at its datetime: it is moved to the hour's start, so each day gets its own 24
+# hours. NULL when the run is not complete in the dataset yet.
+download_dynamical <- function(site, reference_date, settings) {
+  variables <- c("temperature_2m", "relative_humidity_2m", "precipitation_surface", "wind_u_10m",
+                 "wind_v_10m", "downward_short_wave_radiation_flux_surface", "pressure_surface")
+  wide <- tryCatch(
+    challengetools::weather_forecast(as.data.frame(site[c("site_id", "latitude", "longitude")]),
+                                     as.Date(reference_date), horizon = settings$horizon,
+                                     variables = variables, max_back = 0, hourly = TRUE),
+    challengetools_not_ready = function(e) NULL)
+  if (is.null(wide)) return(NULL)
+  dynamical_as_openmeteo(wide)
+}
+
+dynamical_as_openmeteo <- function(wide) {
+  hour <- lubridate::hours(1)
+  instant <- function(name, value) {
+    tibble::tibble(datetime = wide$datetime, ensemble = as.character(wide$ensemble_member),
+                   variable = name, prediction = value)
+  }
+  average <- function(name, value) dplyr::mutate(instant(name, value), datetime = .data$datetime - hour)
+  dplyr::bind_rows(
+    instant("temperature_2m", wide$temperature_2m),
+    instant("relative_humidity_2m", wide$relative_humidity_2m),
+    instant("wind_speed_10m", sqrt(wide$wind_u_10m^2 + wide$wind_v_10m^2)),
+    instant("surface_pressure", wide$pressure_surface / 100),                  # Pa -> hPa
+    average("precipitation", wide$precipitation_surface * 3600),               # mm s-1 -> mm per hour
+    average("shortwave_radiation", wide$downward_short_wave_radiation_flux_surface)
+  )
 }

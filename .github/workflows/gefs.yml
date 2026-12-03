@@ -1,0 +1,57 @@
+# The NOAA GEFS driver model from dynamical.org (noaa_gefs_dynamical): the forecast of the 00 UTC run
+# of yesterday, submitted as daily meteorology for the met station. The dataset is updated once a day
+# at about 06:45 UTC, which completes the previous day's run: the first run is an hour after that, the
+# second covers a dropped or late one (a run already processed is skipped).
+#
+# Manual runs: `date` (a run's date; blank for yesterday's), or `from` and `to` for a backfill (the
+# archive starts 2020-10-01).
+name: gefs
+
+on:
+  schedule:
+    - cron: '47 7 * * *'
+    - cron: '47 11 * * *'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "The run's date, YYYY-MM-DD (blank = yesterday)"
+        default: ''
+      from:
+        description: Backfill from this date (needs `to`)
+        default: ''
+      to:
+        description: Backfill to this date
+        default: ''
+      dry_run:
+        description: Make and check the forecasts, upload nothing
+        type: boolean
+        default: false
+
+concurrency:
+  group: gefs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    container: ghcr.io/ltreb-reservoirs/vera4cast-models-v2:latest
+    env:
+      S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+      S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      DATE: ${{ inputs.date }}
+      FROM: ${{ inputs.from }}
+      TO: ${{ inputs.to }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: noaa_gefs_dynamical
+        shell: bash
+        run: |
+          args=""
+          if [ -n "$FROM" ]; then args="--from $FROM --to ${TO:-$FROM}"; elif [ -n "$DATE" ]; then args="--date $DATE"; fi
+          Rscript run_model.R noaa_gefs_dynamical $args

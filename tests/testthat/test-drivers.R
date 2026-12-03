@@ -46,3 +46,20 @@ test_that("a variable the model gives only as NA is left out, not summed to zero
   expect_false("Rain_mm_sum" %in% out$variable)
   expect_true("AirTemp_C_mean" %in% out$variable)
 })
+
+test_that("dynamical.org hourly GEFS becomes the Open-Meteo shape, averages moved to the hour's start", {
+  hours <- as.POSIXct("2026-12-01 00:00", tz = "UTC") + 3600 * 1:48
+  wide <- tidyr::expand_grid(ensemble_member = 0:1, datetime = hours) |>
+    dplyr::mutate(temperature_2m = 10, relative_humidity_2m = 50, precipitation_surface = 1 / 3600,
+                  wind_u_10m = 3, wind_v_10m = 4, downward_short_wave_radiation_flux_surface = 100,
+                  pressure_surface = 97000)
+  raw <- dynamical_as_openmeteo(wide)
+  expect_equal(unique(raw$prediction[raw$variable == "wind_speed_10m"]), 5)
+  expect_equal(unique(raw$prediction[raw$variable == "surface_pressure"]), 970)
+  expect_equal(min(raw$datetime[raw$variable == "precipitation"]), hours[1] - 3600)
+  out <- driver_rows(raw, as.Date("2026-12-01"), met)
+  # 2026-12-01 has hours 01-23 of the instants only, so the first complete day is 2026-12-02.
+  expect_equal(unique(out$datetime), as.Date("2026-12-02"))
+  expect_equal(out$prediction[out$variable == "Rain_mm_sum" & out$parameter == "0"], 24)   # 1 mm an hour
+  expect_equal(out$prediction[out$variable == "BP_kPa_mean" & out$parameter == "0"], 97)
+})

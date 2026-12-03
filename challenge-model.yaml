@@ -417,6 +417,34 @@ models:
     obs_uncertainty: false
     structural_uncertainty: false
     random_effects_uncertainty: false
+  - model_id: noaa_gefs_dynamical
+    long_name: NOAA GEFS ensemble from dynamical.org (weather forecast)
+    description: >-
+      NOAA's Global Ensemble Forecast System (GEFS; 31 members, 35 days), read from dynamical.org
+      (the 00 UTC run of the reference date) and summarised to daily air temperature, humidity,
+      rain, wind speed, shortwave radiation and pressure for the Falling Creek Reservoir met
+      station: hourly values are made from the 3- and 6-hourly steps (instant variables
+      interpolated, averages kept over their step, short-wave shaped by the sun's angle), wind
+      speed is worked out from the wind components each hour, and only complete days are
+      submitted. One member per GEFS member. It forecasts the weather, not the reservoir, and is
+      the same forecast the challenge publishes hourly as supporting data. New in v2. Kept by the
+      VERA team.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: process-based
+    dynamic: "Yes"
+    ic_uncertainty: "Yes"
+    has_parameters: "No"
+    parameter_uncertainty: "No"
+    assimilation: initial conditions
+    assimilation_method: The weather centre's operational data assimilation (not done by VERA)
+    uses_drivers: "No"
+    driver_uncertainty: "No"
+    process_uncertainty: "Yes"
+    obs_uncertainty: "No"
+    structural_uncertainty: "No"
+    random_effects_uncertainty: "No"
   - model_id: ecmwf_seasonal_seamless
     long_name: ECMWF seasonal forecast, EC46 then SEAS5 (weather forecast)
     description: >-

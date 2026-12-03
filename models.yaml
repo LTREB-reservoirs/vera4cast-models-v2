@@ -43,6 +43,10 @@ drivers:
   google_weathernext2_ensemble:
     horizon: 15
     variables: [AirTemp_C_mean, Rain_mm_sum, WindSpeed_ms_mean, BP_kPa_mean]
+  # NOAA GEFS (31 members, 35 days) from dynamical.org, the run of the reference date (00 UTC).
+  # Unlike the Open-Meteo models it can be made for past dates (the archive starts 2020-10-01), and
+  # its run is complete at about 06:45 UTC the next day: the gefs workflow runs it then.
+  noaa_gefs_dynamical: {horizon: 35, product: dynamical}
   # Open-Meteo's seasonal API no longer offers v1's `cfs` (NOAA CFS); its seasonal forecast is now
   # ECMWF's (EC46 to 46 days, then SEAS5), at most 214 days.
   ecmwf_seasonal_seamless: {horizon: 214, product: seasonal}

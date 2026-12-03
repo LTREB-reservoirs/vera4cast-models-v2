@@ -28,10 +28,15 @@ option <- function(name, default = NULL) {
 if (length(args) == 0 || startsWith(args[1], "--")) stop("Usage: Rscript run_model.R <model_id> [options]; see the header.")
 model_id <- args[1]
 today <- as.Date(format(Sys.time(), "%Y-%m-%d", tz = "UTC"))
+settings <- run_settings()
+ms <- model_settings(settings, model_id)
+# A dynamical.org GEFS run is complete the day after it starts: by default, yesterday's run.
+dynamical <- identical(ms$product, "dynamical")
+default_date <- if (dynamical) today - 1 else today
 dates <- if (!is.null(option("from"))) {
-  seq(as.Date(option("from")), as.Date(option("to", format(today))), by = "day")
+  seq(as.Date(option("from")), as.Date(option("to", format(default_date))), by = "day")
 } else {
-  as.Date(option("date", format(today)))
+  as.Date(option("date", format(default_date)))
 }
 shard <- option("shard", "1/1")
 n_shards <- as.integer(sub(".*/", "", shard))
@@ -39,8 +44,6 @@ shard_i <- as.integer(sub("/.*", "", shard))
 force <- "--force" %in% args
 shard_label <- if (n_shards > 1) shard_i else NULL
 
-settings <- run_settings()
-ms <- model_settings(settings, model_id)
 is_driver <- model_id %in% names(settings$drivers)
 project_id <- challengetools::challenge_settings()$project_id
 groups <- challenge_groups()
@@ -56,8 +59,8 @@ if (is_driver) {
   if (!is.null(ms$variables)) met_variables <- intersect(met_variables, unlist(ms$variables))
   for (date in as.list(dates)) {
     date <- as.Date(date, origin = "1970-01-01")
-    if (date != today) {
-      message("A weather model's forecast is of the moment: ", date, " is not today; skipped.")
+    if (!dynamical && date != today) {
+      message("An Open-Meteo forecast is of the moment: ", date, " is not today; skipped.")
       next
     }
     if (!force && already_processed(model_id, date)) {
@@ -65,10 +68,15 @@ if (is_driver) {
       next
     }
     rows <- lapply(seq_len(nrow(sites)), function(i) {
-      raw <- download_driver(model_id, ms, sites[i, ])
+      raw <- download_driver(model_id, ms, sites[i, ], date)
+      if (is.null(raw)) return(NULL)
       driver_rows(raw, date, met_variables, per_day = if (identical(ms$product, "seasonal")) 4 else 24) |>
         mutate(site_id = sites$site_id[i], z = NA_real_, z_ref = NA_character_)
     }) |> bind_rows()
+    if (dynamical && nrow(rows) == 0) {
+      message("The GEFS run of ", date, " is not complete yet; a later run makes it.")
+      next
+    }
     if (nrow(rows) == 0) stop("No complete forecast days for ", model_id, ".")
     paths <- write_forecast(forecast_table(rows, model_id, date, project_id), model_id, date)
     message("Wrote ", toString(paths), " (", nrow(rows), " rows)")

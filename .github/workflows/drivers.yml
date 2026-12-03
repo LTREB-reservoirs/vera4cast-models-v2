@@ -25,7 +25,8 @@ jobs:
       - uses: actions/checkout@v6
       - id: matrix
         run: |
-          echo "matrix=$(yq -o=json -I=0 '{"model": (.drivers | keys)}' models.yaml)" >> "$GITHUB_OUTPUT"
+          # The Open-Meteo models; the dynamical.org GEFS model has its own workflow (gefs.yml).
+          echo "matrix=$(yq -o=json -I=0 '{"model": (.drivers | to_entries | map(select(.value.product != "dynamical")) | map(.key))}' models.yaml)" >> "$GITHUB_OUTPUT"
 
   run:
     needs: plan
