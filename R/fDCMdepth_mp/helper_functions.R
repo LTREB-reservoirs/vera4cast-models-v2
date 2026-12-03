@@ -85,8 +85,8 @@ generate_DCMdepth_forecast <- function(forecast_date,
   targets <- all_targets |>
     filter(variable %in% var)
 
-  #this function tells me data availability
-  source("R/fDCMdepth_mp/data_availability_function.R")
+  # (data_availability_function.R, a diagnostic plot that needs patchwork, is not loaded: its only
+  # use below is commented out)
 
   #what do we have
   # check <- all_targets |>

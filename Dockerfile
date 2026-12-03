@@ -14,10 +14,13 @@ RUN apt-get update \
 # R packages. prophet comes as a binary (Posit Package Manager) so Stan is not compiled. rEDM is
 # pinned to the 1.x API the model was written for.
 # The participants' models (participants.yaml) add arrow, zoo, RcppRoll, modelr, randomForest,
-# ranger, rLakeAnalyzer, ellmer and glue.
+# ranger, rLakeAnalyzer, ellmer and glue. The image's CRAN is a snapshot from the R release
+# (early 2025), whose ellmer predates chat_google_gemini(), so ellmer is updated from the current
+# Posit Package Manager, with the newer versions of its dependencies it needs.
 RUN install2.r --error --skipinstalled remotes fable fabletools feasts tsibble imputeTS prophet \
       urca distributional nanoparquet reticulate yaml withr \
       arrow zoo RcppRoll modelr randomForest ranger rLakeAnalyzer ellmer glue \
+ && Rscript -e 'remotes::install_cran("ellmer", repos = "https://packagemanager.posit.co/cran/__linux__/noble/latest", upgrade = "always"); stopifnot(exists("chat_google_gemini", asNamespace("ellmer")))' \
  && Rscript -e 'remotes::install_version("rEDM", version = "1.15.4", upgrade = "never")' \
  && Rscript -e 'remotes::install_github("FLARE-forecast/RopenMeteo", upgrade = "never")' \
  && Rscript -e "remotes::install_github('rqthomas/challenge-ci', ref = '${ENGINE_REF}', subdir = 'tools/r', upgrade = 'never')"
