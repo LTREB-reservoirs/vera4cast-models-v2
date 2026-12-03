@@ -22,6 +22,7 @@ participants:
     script: model_code/fDCMdepth_mp/model_workflow.R
     models: [fDCMdepth_mp]
     lag_days: 1          # likewise
+    secrets: [EDI_ACCESS_KEY]   # the FCR bathymetry, which EDI refuses without a key
   - name: beebake_CH4flux_ID
     script: model_code/Bibek_CH4/dailyCH4_mlr_BK.R
     models: [beebake_CH4flux_ID]

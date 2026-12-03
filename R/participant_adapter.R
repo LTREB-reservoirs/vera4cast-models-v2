@@ -63,6 +63,28 @@ v1_targets <- function(kind = c("insitu", "met", "inflow")) {
                      depth_m = as.numeric(.data$z), .data$variable, .data$observation)
 }
 
+#' An EDI data portal address with the key, if there is one
+#'
+#' EDI (pasta.lternet.edu) refuses some anonymous downloads with "403". With the repository secret
+#' EDI_ACCESS_KEY passed to the job (`secrets: [EDI_ACCESS_KEY]` in participants.yaml), the key is
+#' added to the address, as the challenge's targets scripts do.
+edi_url <- function(url) {
+  key <- Sys.getenv("EDI_ACCESS_KEY")
+  if (!nzchar(key)) return(url)
+  paste0(url, if (grepl("[?]", url)) "&" else "?", "key=", key)
+}
+
+#' Read a CSV file from EDI, with the key if there is one, and say what to do when it is refused
+read_edi_csv <- function(url, ...) {
+  tryCatch(
+    suppressWarnings(readr::read_csv(edi_url(url), show_col_types = FALSE, ...)),
+    error = function(e) {
+      stop("Could not read ", url, " from EDI (", conditionMessage(e), "). EDI may refuse it without a ",
+           "key: set EDI_ACCESS_KEY (a repository secret, and `secrets: [EDI_ACCESS_KEY]` for the model in ",
+           "participants.yaml).", call. = FALSE)
+    })
+}
+
 # GEFS (dynamical.org) variables and their v1 "stage" names and units.
 .gefs_variables <- tibble::tribble(
   ~gefs,                                          ~stage,                                         ~convert,

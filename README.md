@@ -47,8 +47,8 @@ DRY_RUN=true Rscript model_code/fable_chla/run_workflow.R
 DRY_RUN=true REFERENCE_DATE=2026-11-15 Rscript model_code/inflow_aed/inflow_aed.R
 ```
 
-Secrets beyond the store's key: `CCC_GEMINI_API_KEY` (the Gemini model) and `EDI_ACCESS_KEY` (optional, the
-BVR inflow chemistry of `tmwb_inflow`). Some models read forecasts of other models: `spcond_AR_abp` and
+Secrets beyond the store's key: `CCC_GEMINI_API_KEY` (the Gemini model) and `EDI_ACCESS_KEY` (the FCR
+bathymetry of `fDCMdepth_mp`, and the BVR inflow chemistry of `tmwb_inflow`, which leaves it out without the key). Some models read forecasts of other models: `spcond_AR_abp` and
 `spcond_RF_abp` read `inflow_gefsClimAED` (still from the v1 archive), and `fdom_AR_dwh`, `fDCMdepth_mp` and
 `spcond_RF_abp` read FLARE's water temperature forecasts; when those are missing the model makes nothing that day.
 
@@ -94,10 +94,115 @@ Actions tab with a `model`, a `date` or a `from`/`to` backfill, and `dry_run`.
 
 After a new engine release, change `ENGINE_REF` in the Dockerfile and push (the image rebuilds).
 
-## Adding or changing a model
+## Adding a model
 
-A statistical model is a function in `R/models.R`,
-`model_<name>(obs, reference_date, horizon, variable, settings)`, that takes one series and returns a
-tibble of `datetime`, `family`, `parameter` and `prediction` (or `NULL`). Register it in
-`statistical_models`, give it an entry under `models:` in models.yaml and in challenge-model.yaml,
-and add a test. Heavy models are split over parallel jobs with `shards` in models.yaml.
+There are three ways in, by how much of the model is yours:
+
+| Kind | You write | Runs in |
+|---|---|---|
+| A **statistical model of one series** | one R function | the `models` workflow, for every configured variable, site and position |
+| A **weather model** from Open-Meteo | a line in models.yaml | the `drivers` workflow |
+| **Your own script** (any model, R or Python) | a script that makes one forecast | the `participants` workflow |
+
+Whichever you choose, the model needs an id, a description and a test before it runs every day.
+
+### 1. Choose a model id
+
+Short, with letters, digits, `_`, `.` or `-` (for example `chla_gam_jk`). It must not be the id of another
+model in this repository or of a model registered elsewhere in the challenge: ids are compared ignoring case,
+`_`, `.` and `-`, so `ETS2` and `ets-2` are the same id, and `fableNNETAR_benchmark` exists so that
+`fableNNETAR` could stay with its author. The challenge's baselines (`climatology`, `persistenceRW`, `mean`)
+are taken too. An id containing `example` is treated as a test and kept out of the catalog and analyses.
+
+### 2. Describe it in challenge-model.yaml
+
+Add an entry under `models:` (copy one of the same kind): `model_id`, `long_name`, a `description` that says
+what the model does, `code_url`, `public_contact`, and the answers to the challenge's questions
+(`model_type`, `dynamic`, the sources of uncertainty, ...). The challenge reads this file to describe the
+model; a model that is not in it is not accepted. Check it:
+
+```sh
+python -m challenge_tools check-model challenge-model.yaml    # "no errors found"
+python -m challenge_tools check-model --questions             # the questions and their valid answers
+```
+
+### 3a. A statistical model of one series
+
+Write `model_<name>(obs, reference_date, horizon, variable, settings)` in `R/models.R`. It is given one
+series: `obs` has the daily observations before the reference date (`datetime`, a Date, and
+`observation`); it returns a tibble with `datetime` (the days after the reference date), `family`,
+`parameter` and `prediction`, or `NULL` when it cannot forecast the series. Use `normal_rows()` for a
+normal distribution (`mu`, `sigma`) or `ensemble_rows()` for members. The runner does the rest: it finds the
+series (every daily variable the challenge configures, at every site and position), adds the site, variable,
+`z` and `z_ref`, makes the binary variables (`binary:` in models.yaml), writes the file and submits it.
+
+Then add the function to `statistical_models` at the bottom of `R/models.R`, and give the model an entry under
+`models:` in models.yaml for anything it does differently from `defaults:` (`horizon`, `n_members`,
+`train_days`, `min_observations`, ...). A slow model gets `shards: N`, which splits its series over N
+parallel jobs; each job must finish well within GitHub's 6 hours. Add a test to `tests/testthat/test-models.R`.
+
+### 3b. A weather model
+
+Add it under `drivers:` in models.yaml with the Open-Meteo model name as its id and its `horizon` in days
+(`product: seasonal` for the seasonal API). A model that lacks some variables needs no setting: variables it
+gives only as missing values are left out. To submit only some, list them in `variables:` (the challenge's
+names, as for `google_weathernext2_ensemble`). Check the name first: Open-Meteo's models change, and one that
+returns nothing for the site fails the job with "No complete forecast days".
+
+### 3c. Your own script
+
+For a model with its own code: put the code in `model_code/<folder>/` (and helpers in `R/<folder>/`), and
+make the script do this, from the repository's top folder:
+
+1. `source("R/participant_adapter.R")`, which gives:
+   - `reference_date()`: the day to forecast from (`REFERENCE_DATE`, else today). Make **one** forecast for
+     it; backfills are made by running the script again for other dates.
+   - `v2_targets("Water")` / `v2_targets("Meteorology")`: the targets as published (`z`, `z_ref`), or
+     `v1_targets("insitu" | "met" | "inflow")` in the v1 shape (`depth_m`). Use only observations from
+     before the reference date.
+   - `weather_past(sites, end, days)` and `weather_future(sites, reference, horizon)`: NOAA GEFS from
+     dynamical.org, daily, 31 members for the forecast (or `challengetools::weather_history()` and
+     `weather_forecast()` for other GEFS variables). `weather_future()` returns `NULL` before the day's run
+     is complete: then make nothing and exit quietly.
+2. Make a data frame with `model_id`, `reference_datetime`, `datetime`, `site_id`, `variable`, `family`,
+   `parameter` and `prediction`, plus the position: `z` and `z_ref` (both, or neither for a variable with no
+   position), or a v1 `depth_m`. Rows must be for days **after** the reference date (a row on the reference
+   date makes the challenge refuse the file). One family per call.
+3. `submit_v2(forecast)`: writes `forecasts/<family>-<date>-<model_id>.parquet`, has the challenge check it
+   and uploads it (`DRY_RUN=true` checks only).
+
+Then add an entry to participants.yaml: a `name`, the `script`, its `models`, a `lag_days` if it needs inputs
+that are published late (another model's forecast), and the `secrets` it needs. A Python model writes the same
+file itself and submits it with `python -m challenge_tools submit <file>` (see `chla_lstm_ed`, which has its
+own uv environment and its own job in `.github/workflows/participants.yml`).
+
+### 4. Packages and secrets
+
+An R package the image does not have goes in the Dockerfile (the `install2.r` line). The image's CRAN is a
+snapshot from early 2025: a package that needs a newer version is installed the way `ellmer` is. After a
+Dockerfile change, wait for the `image` workflow before running the model on GitHub, or the job pulls the old
+image. A model that needs a key (an API, EDI) gets a repository secret, passed to its job only: see
+`CCC_GEMINI_API_KEY` in `.github/workflows/participants.yml`.
+
+### 5. Test it, then let it run
+
+```sh
+export PYTHON=<a Python with challenge-tools>                  # see "Running a model"
+DRY_RUN=true Rscript run_model.R <model_id>                       # a statistical or weather model
+DRY_RUN=true Rscript model_code/<folder>/<script>.R               # your own script
+DRY_RUN=true REFERENCE_DATE=2026-11-15 Rscript model_code/<folder>/<script>.R   # a past date
+Rscript tests/testthat.R
+```
+
+Each file must end with "no problems found" and "dry run: would upload ...", with the rows you expect kept.
+Then open a pull request; after it is merged, dry-run it on GitHub
+(`gh workflow run participants -f name=<name> -f dry_run=true`, or `models -f model=<model_id>`) and look at
+the job's log. From the next scheduled run it is submitted every day.
+
+## Changing or removing a model
+
+- **Changing a model** changes its forecasts from the next run on; say what changed in its description in
+  challenge-model.yaml ("Changes from ...") so its scores can be read in context. Its id stays the same; a
+  different model needs a new id.
+- **Removing a model**: delete its entry from models.yaml, participants.yaml or `drivers:`, and from
+  challenge-model.yaml. Its past forecasts and scores stay in the challenge.

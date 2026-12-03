@@ -94,7 +94,8 @@ generate_DCMdepth_forecast <- function(forecast_date,
 
   #### Bathymetry ####
   #needed for schmidt stability calculation
-  bath <- read_csv(show_col_types = FALSE, "https://pasta.lternet.edu/package/data/eml/edi/1254/1/f7fa2a06e1229ee75ea39eb586577184")
+  # Ported to v2: read through read_edi_csv(), which adds EDI_ACCESS_KEY (EDI refuses it anonymously)
+  bath <- read_edi_csv("https://pasta.lternet.edu/package/data/eml/edi/1254/1/f7fa2a06e1229ee75ea39eb586577184")
 
   bathFCR <- bath|>
     filter(Reservoir == "FCR")
