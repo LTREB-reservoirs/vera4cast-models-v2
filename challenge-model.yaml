@@ -217,7 +217,6 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
-    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -244,7 +243,6 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
-    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -271,7 +269,6 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
-    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -298,7 +295,6 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
-    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -325,7 +321,6 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
-    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -353,7 +348,6 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
-    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -381,7 +375,6 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
-    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -409,7 +402,6 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
-    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
@@ -465,7 +457,6 @@ models:
     has_parameters: "No"
     parameter_uncertainty: false
     assimilation: initial conditions
-    assimilation_method: The model is refitted to all observations before each forecast, which starts from the latest one
     assimilation_method: The weather centre's operational data assimilation (not done by VERA)
     uses_drivers: false
     driver_uncertainty: false
