@@ -5,7 +5,7 @@ FROM rocker/tidyverse:4.4.2
 
 # The version of challenge-ci whose tools (R and Python) are used. Change it when the challenge
 # moves to a new engine release (the challenge's checks are the engine's).
-ARG ENGINE_REF=v0.2.0-rc.5
+ARG ENGINE_REF=v0.2.0-rc.6
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 python3-venv python3-pip libpython3-dev git \

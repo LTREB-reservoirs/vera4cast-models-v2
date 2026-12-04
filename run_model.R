@@ -61,6 +61,7 @@ if (!is.null(reforecast_id)) {
   # Reforecasts: one forecast per origin, from that origin's train file only.
   if (is_driver) stop("Reforecasts are made by the statistical models only: a weather model's ",
                       "forecast cannot be made for a past date from the train file.", call. = FALSE)
+  check_reforecast_tools()
   spec <- reforecast_spec(reforecast_id)
   origins <- reforecast_job_origins(spec$origins, option("origins"), option("chunk", "1/1"))
   group <- Filter(function(g) g$name == spec$group, groups)[[1]]

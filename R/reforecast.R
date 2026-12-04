@@ -4,6 +4,16 @@
 # to the submissions bucket under reforecasts/<set id>/ (`challenge submit --reforecast`), where the
 # challenge scores them on the set's eval files and shows them on its Reforecasts page.
 
+#' Stop at once if the installed challengetools predates reforecasts (before v0.2.0-rc.6)
+check_reforecast_tools <- function() {
+  if (!exists("reforecast_get", envir = asNamespace("challengetools"), inherits = FALSE)) {
+    stop("This challengetools (", as.character(utils::packageVersion("challengetools")), ") predates ",
+         "reforecasts: set ENGINE_REF in the Dockerfile to v0.2.0-rc.6 or later and rebuild the image ",
+         "(the image workflow).", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
 #' One of the challenge's reforecast sets
 #'
 #' @param id The set's id.
