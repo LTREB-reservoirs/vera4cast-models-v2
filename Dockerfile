@@ -14,7 +14,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 python3-venv python3-pip libpython3-dev git \
  && rm -rf /var/lib/apt/lists/*
 
-# R packages. prophet comes as a binary (Posit Package Manager) so Stan is not compiled. rEDM is
+# R packages. GitHub packages are installed with install_git (a clone), not install_github (GitHub's
+# API, which refuses unauthenticated requests from busy runners: "HTTP error 403").
+# prophet comes as a binary (Posit Package Manager) so Stan is not compiled. rEDM is
 # pinned to the 1.x API the model was written for.
 # The participants' models (participants.yaml) add arrow, zoo, RcppRoll, modelr, randomForest,
 # ranger, rLakeAnalyzer, ellmer and glue. The image's CRAN is a snapshot from the R release
@@ -25,7 +27,7 @@ RUN install2.r --error --skipinstalled remotes fable fabletools feasts tsibble i
       arrow zoo RcppRoll modelr randomForest ranger rLakeAnalyzer ellmer glue \
  && Rscript -e 'remotes::install_cran("ellmer", repos = "https://packagemanager.posit.co/cran/__linux__/noble/latest", upgrade = "always"); stopifnot(exists("chat_google_gemini", asNamespace("ellmer")))' \
  && Rscript -e 'remotes::install_version("rEDM", version = "1.15.4", upgrade = "never")' \
- && Rscript -e 'remotes::install_github("FLARE-forecast/RopenMeteo", upgrade = "never")'
+ && Rscript -e 'remotes::install_git("https://github.com/FLARE-forecast/RopenMeteo", upgrade = "never")'
 
 # Python (with libpython, which reticulate loads): the challenge tools (with the weather reader the
 # participants' models use), and Chronos on CPU PyTorch, with the model downloaded now so a run
@@ -41,7 +43,7 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
 ARG ENGINE_SHA=
 RUN ref="${ENGINE_SHA:-$ENGINE_REF}" \
  && echo "challenge-ci at $ref" \
- && Rscript -e "remotes::install_github('rqthomas/challenge-ci', ref = '$ref', subdir = 'tools/r', upgrade = 'never')" \
+ && Rscript -e "remotes::install_git('https://github.com/rqthomas/challenge-ci', ref = '$ref', subdir = 'tools/r', upgrade = 'never')" \
  && pip install --no-cache-dir \
       "challenge-tools[s3,parquet,weather] @ git+https://github.com/rqthomas/challenge-ci@$ref#subdirectory=tools/python" \
  && python -c "import challenge_tools.reforecast as r; assert hasattr(r, 'reference_dates')"
