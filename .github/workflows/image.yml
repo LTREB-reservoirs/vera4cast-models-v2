@@ -31,10 +31,25 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # The commit the Dockerfile's ENGINE_REF points to now. A tag can be moved to a new commit
+      # (release candidates are); passing the commit makes the build reinstall the tools then,
+      # instead of reusing the cached layer with the old ones.
+      - name: Resolve the engine version
+        id: engine
+        run: |
+          ref=$(sed -n 's/^ARG ENGINE_REF=//p' Dockerfile)
+          refs=$(git ls-remote https://github.com/rqthomas/challenge-ci "refs/tags/$ref^{}" "refs/tags/$ref" "refs/heads/$ref")
+          sha=$(echo "$refs" | grep '\^{}$' | cut -f1)
+          [ -n "$sha" ] || sha=$(echo "$refs" | head -1 | cut -f1)
+          [ -n "$sha" ] || { echo "::error::challenge-ci has no $ref"; exit 1; }
+          echo "challenge-ci $ref is $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - uses: docker/build-push-action@v7
         with:
           context: .
           push: true
+          build-args: ENGINE_SHA=${{ steps.engine.outputs.sha }}
           tags: ghcr.io/ltreb-reservoirs/vera4cast-models-v2:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
