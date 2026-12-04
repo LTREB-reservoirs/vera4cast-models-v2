@@ -1,15 +1,15 @@
-test_that("a set's origins come from a list or a rule, and a job takes its share", {
-  expect_equal(reforecast_origins(list("2024-01-08", "2024-01-01")), as.Date(c("2024-01-01", "2024-01-08")))
-  rule <- reforecast_origins(list(from = "2024-01-07", to = "2024-12-29", every = "P7D"))
+test_that("a set's reference dates come from a list or a rule, and a job takes its share", {
+  expect_equal(reforecast_reference_dates(list("2024-01-08", "2024-01-01")), as.Date(c("2024-01-01", "2024-01-08")))
+  rule <- reforecast_reference_dates(list(from = "2024-01-07", to = "2024-12-29", every = "P7D"))
   expect_length(rule, 52)
-  expect_equal(reforecast_origins(list(from = "2024-01-01", to = "2024-01-29", every = "P2W")),
+  expect_equal(reforecast_reference_dates(list(from = "2024-01-01", to = "2024-01-29", every = "P2W")),
                as.Date(c("2024-01-01", "2024-01-15", "2024-01-29")))
-  # Four jobs share the 52 origins, each origin once.
-  shares <- lapply(1:4, function(i) reforecast_job_origins(rule, chunk = paste0(i, "/4")))
+  # Four jobs share the 52 reference dates, each reference date once.
+  shares <- lapply(1:4, function(i) reforecast_job_reference_dates(rule, chunk = paste0(i, "/4")))
   expect_equal(sort(do.call(c, shares)), rule)
   expect_equal(lengths(shares), rep(13, 4))
-  expect_equal(reforecast_job_origins(rule, "2024-07-07,2024-07-14"), as.Date(c("2024-07-07", "2024-07-14")))
-  expect_error(reforecast_job_origins(rule, "2024-07-08"), "Not origins")
+  expect_equal(reforecast_job_reference_dates(rule, "2024-07-07,2024-07-14"), as.Date(c("2024-07-07", "2024-07-14")))
+  expect_error(reforecast_job_reference_dates(rule, "2024-07-08"), "Not reference dates")
 })
 
 test_that("a set is read from the challenge's configuration", {
@@ -24,12 +24,12 @@ test_that("a set is read from the challenge's configuration", {
   spec <- reforecast_spec("s1", file.path(dir, "challenge.yaml"))
   expect_equal(spec$group, "Water")
   expect_equal(spec$variables, "Temp_C_mean")
-  expect_length(spec$origins, 5)
+  expect_length(spec$reference_dates, 5)
   expect_equal(spec$horizon, 21)
   expect_error(reforecast_spec("nope", file.path(dir, "challenge.yaml")), "no reforecast set 'nope'")
 })
 
-test_that("a model forecasts an origin from the targets known then only", {
+test_that("a model forecasts a reference date from the targets known then only", {
   ref <- as.Date("2026-06-01")
   train <- synthetic_targets(ref)
   vars <- tibble(variable = "Temp_C_mean", duration = "P1D", max_horizon = 35)

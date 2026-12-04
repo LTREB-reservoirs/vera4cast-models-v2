@@ -2,7 +2,7 @@
 #
 #   Rscript run_model.R <model_id> [--date YYYY-MM-DD] [--from YYYY-MM-DD --to YYYY-MM-DD]
 #                                  [--shard i/n] [--force]
-#   Rscript run_model.R <model_id> --reforecast <set id> [--origins d1,d2,...] [--chunk i/n]
+#   Rscript run_model.R <model_id> --reforecast <set id> [--reference-dates d1,d2,...] [--chunk i/n]
 #                                  [--shard i/n] [--force]
 #
 # <model_id>   one of models.yaml (the statistical models and the Open-Meteo driver models)
@@ -10,9 +10,9 @@
 # --from/--to  a backfill: every date from one to the other (statistical models only)
 # --shard i/n  this job's share of the series (i of n, from 1): heavy models are split across jobs
 # --force      forecast a date the challenge has already processed
-## --reforecast a reforecast set of the challenge (statistical models only): forecast its origins,
-#              each from the targets known at that origin (the set's train file, R/reforecast.R),
-#              and submit under reforecasts/<set id>/. --origins picks some; --chunk i/n is this
+## --reforecast a reforecast set of the challenge (statistical models only): forecast its reference dates,
+#              each from the targets known at that reference date (the set's train file, R/reforecast.R),
+#              and submit under reforecasts/<set id>/. --reference-dates picks some; --chunk i/n is this
 #              job's share of them.
 #
 # Environment: S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY (the key for the submissions folder),
@@ -58,25 +58,25 @@ failures <- 0L
 
 reforecast_id <- option("reforecast")
 if (!is.null(reforecast_id)) {
-  # Reforecasts: one forecast per origin, from that origin's train file only.
+  # Reforecasts: one forecast per reference date, from that reference date's train file only.
   if (is_driver) stop("Reforecasts are made by the statistical models only: a weather model's ",
                       "forecast cannot be made for a past date from the train file.", call. = FALSE)
   check_reforecast_tools()
   spec <- reforecast_spec(reforecast_id)
-  origins <- reforecast_job_origins(spec$origins, option("origins"), option("chunk", "1/1"))
+  reference_dates <- reforecast_job_reference_dates(spec$reference_dates, option("reference-dates"), option("chunk", "1/1"))
   group <- Filter(function(g) g$name == spec$group, groups)[[1]]
   if (!is.null(spec$variables)) group$variables <- group$variables[group$variables$variable %in% spec$variables, ]
   if (!is.null(spec$horizon)) ms$horizon <- min(ms$horizon, spec$horizon)
   model_fn <- statistical_models[[model_id]]
   if (model_id == "chronos2") chronos_load(ms)
-  message("Reforecast ", reforecast_id, ": ", length(origins), " origin(s) for ", model_id)
-  for (origin in as.list(origins)) {
-    origin <- as.Date(origin, origin = "1970-01-01")
-    if (!force && already_reforecast(model_id, reforecast_id, origin)) {
-      message(model_id, " for origin ", origin, " is already processed.")
+  message("Reforecast ", reforecast_id, ": ", length(reference_dates), " reference date(s) for ", model_id)
+  for (reference_date in as.list(reference_dates)) {
+    reference_date <- as.Date(reference_date, origin = "1970-01-01")
+    if (!force && already_reforecast(model_id, reforecast_id, reference_date)) {
+      message(model_id, " for reference date ", reference_date, " is already processed.")
       next
     }
-    train <- tryCatch(reforecast_train(reforecast_id, origin), error = function(e) {
+    train <- tryCatch(reforecast_train(reforecast_id, reference_date), error = function(e) {
       message("  ", conditionMessage(e))
       NULL
     })
@@ -85,12 +85,12 @@ if (!is.null(reforecast_id)) {
       next
     }
     if (!is.null(spec$sites)) train <- train[train$site_id %in% spec$sites, ]
-    series <- daily_series(train, group$variables, origin, ms$min_observations,
+    series <- daily_series(train, group$variables, reference_date, ms$min_observations,
                            ms$max_staleness_days, ms$train_days)
     series <- shard_of(series, shard_i, n_shards)
-    made <- forecast_series(model_id, model_fn, series, ms, origin, settings$binary,
+    made <- forecast_series(model_id, model_fn, series, ms, reference_date, settings$binary,
                             variables$variable)
-    message("== origin ", origin, ": ", nrow(made$rows), " rows from ", made$n_series,
+    message("== reference date ", reference_date, ": ", nrow(made$rows), " rows from ", made$n_series,
             " series; ", made$failed, " failed")
     if (nrow(made$rows) == 0 || made$failed > made$n_series / 2) {
       failures <- failures + 1L
@@ -99,13 +99,13 @@ if (!is.null(reforecast_id)) {
     # Only the set's variables: a binary variable made from one of them is dropped if not the set's.
     rows <- made$rows
     if (!is.null(spec$variables)) rows <- rows[rows$variable %in% spec$variables, ]
-    table <- forecast_table(rows, model_id, origin, project_id)
+    table <- forecast_table(rows, model_id, reference_date, project_id)
     table$reforecast_id <- reforecast_id   # required by the challenge in every row of a reforecast
-    paths <- write_forecast(table, model_id, origin, shard_label,
+    paths <- write_forecast(table, model_id, reference_date, shard_label,
                             dir = file.path("reforecasts", reforecast_id))
     for (path in paths) submit_file(path, reforecast = reforecast_id)
   }
-  if (failures > 0 && failures == length(origins)) stop("No reforecast was made.")
+  if (failures > 0 && failures == length(reference_dates)) stop("No reforecast was made.")
   message("Done.")
   quit(save = "no")
 }

@@ -1,6 +1,6 @@
-# Reforecasts: the statistical models run for the past dates (origins) of one of the challenge's
+# Reforecasts: the statistical models run for the past dates (reference dates) of one of the challenge's
 # reforecast sets (the `reforecasts` block of its configuration), each on the targets the challenge
-# published as known at that origin, its `train` file, never the real-time targets. The forecasts go
+# published as known at that reference date, its `train` file, never the real-time targets. The forecasts go
 # to the submissions bucket under reforecasts/<set id>/ (`challenge submit --reforecast`), where the
 # challenge scores them on the set's eval files and shows them on its Reforecasts page.
 
@@ -18,7 +18,7 @@ check_reforecast_tools <- function() {
 #'
 #' @param id The set's id.
 #' @param settings_path challenge.yaml.
-#' @return A list: `id`, `group`, `variables` (NULL: the group's), `sites` (NULL: all), `origins`
+#' @return A list: `id`, `group`, `variables` (NULL: the group's), `sites` (NULL: all), `reference_dates`
 #'   (Dates) and `horizon` (NULL: the variables').
 reforecast_spec <- function(id, settings_path = "challenge.yaml") {
   settings <- challengetools::challenge_settings(settings_path)
@@ -33,11 +33,11 @@ reforecast_spec <- function(id, settings_path = "challenge.yaml") {
   list(id = id, group = e$group %||% names(config$target_groups)[1],
        variables = if (!is.null(e$variables)) as.character(unlist(e$variables)),
        sites = if (!is.null(e$sites)) as.character(unlist(e$sites)),
-       origins = reforecast_origins(e$reference_dates), horizon = e$horizon)
+       reference_dates = reforecast_reference_dates(e$reference_dates), horizon = e$horizon)
 }
 
-#' The origins of a set: a list of dates, or `from`, `to` and `every` (as the challenge reads them)
-reforecast_origins <- function(dates) {
+#' The reference dates of a set: a list of dates, or `from`, `to` and `every` (as the challenge reads them)
+reforecast_reference_dates <- function(dates) {
   if (is.list(dates) && !is.null(dates$from)) {
     every <- dates$every %||% "P7D"
     m <- regmatches(every, regexec("^P(?:([0-9]+)W)?(?:([0-9]+)D)?$", every))[[1]]
@@ -49,35 +49,35 @@ reforecast_origins <- function(dates) {
   sort(unique(as.Date(as.character(unlist(dates)))))
 }
 
-#' The origins this job forecasts: those asked for (or all), then its share of them
+#' The reference dates this job forecasts: those asked for (or all), then its share of them
 #'
-#' @param origins All of the set's origins.
-#' @param wanted Origins to forecast (a comma-separated string, or NULL for all).
-#' @param chunk `"i/n"`: this job's share of them (every n-th origin from the i-th).
-reforecast_job_origins <- function(origins, wanted = NULL, chunk = "1/1") {
+#' @param reference dates All of the set's reference dates.
+#' @param wanted Reference dates to forecast (a comma-separated string, or NULL for all).
+#' @param chunk `"i/n"`: this job's share of them (every n-th reference date from the i-th).
+reforecast_job_reference_dates <- function(reference_dates, wanted = NULL, chunk = "1/1") {
   if (!is.null(wanted) && nzchar(wanted)) {
     asked <- as.Date(trimws(strsplit(wanted, ",")[[1]]))
-    unknown <- asked[!asked %in% origins]
-    if (length(unknown) > 0) stop("Not origins of the set: ", toString(unknown), call. = FALSE)
-    origins <- asked
+    unknown <- asked[!asked %in% reference_dates]
+    if (length(unknown) > 0) stop("Not reference dates of the set: ", toString(unknown), call. = FALSE)
+    reference_dates <- asked
   }
   n <- as.integer(sub(".*/", "", chunk))
   i <- as.integer(sub("/.*", "", chunk))
-  origins[(seq_along(origins) - 1L) %% n == (i - 1L)]
+  reference_dates[(seq_along(reference_dates) - 1L) %% n == (i - 1L)]
 }
 
-#' The targets known at an origin: the set's `train` file, as the challenge published it
+#' The targets known at a reference date: the set's `train` file, as the challenge published it
 #'
 #' @return A tibble in the targets' shape (`site_id`, `datetime`, `variable`, `z`, `z_ref`, ...).
-reforecast_train <- function(id, origin, out = tempfile("reforecast")) {
-  files <- challengetools::reforecast_get(id, origin, out = out)
-  if (is.null(files$train)) stop("The set ", id, " has no train file for ", origin, " (not built?).",
+reforecast_train <- function(id, reference_date, out = tempfile("reforecast")) {
+  files <- challengetools::reforecast_get(id, reference_date, out = out)
+  if (is.null(files$train)) stop("The set ", id, " has no train file for ", reference_date, " (not built?).",
                                  call. = FALSE)
   files$train
 }
 
-#' Whether the challenge has already processed this model's reforecast of an origin
-already_reforecast <- function(model_id, id, origin, results_url = NULL) {
+#' Whether the challenge has already processed this model's reforecast of a reference date
+already_reforecast <- function(model_id, id, reference_date, results_url = NULL) {
   results_url <- results_url %||% tryCatch(challengetools::challenge_url("results_url"),
                                            error = function(e) NULL)
   if (is.null(results_url)) return(FALSE)
@@ -85,6 +85,6 @@ already_reforecast <- function(model_id, id, origin, results_url = NULL) {
                                       stringsAsFactors = FALSE),
                       error = function(e) NULL, warning = function(w) NULL)
   if (is.null(results) || !all(c("file", "status") %in% names(results))) return(FALSE)
-  pattern <- paste0("^reforecasts/", id, "/.*-", as.Date(origin), "-", model_id, "\\.parquet$")
+  pattern <- paste0("^reforecasts/", id, "/.*-", as.Date(reference_date), "-", model_id, "\\.parquet$")
   any(results$status == "processed" & grepl(pattern, results$file))
 }

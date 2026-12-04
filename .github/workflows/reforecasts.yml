@@ -1,13 +1,13 @@
-# Reforecasts: the statistical models run for the past dates (origins) of one of the challenge's
-# reforecast sets (`reforecasts` in its configuration), each from the targets known at that origin
+# Reforecasts: the statistical models run for the past dates (reference dates) of one of the challenge's
+# reforecast sets (`reforecasts` in its configuration), each from the targets known at that reference date
 # (the set's train file), never the real-time targets. The forecasts are uploaded to the challenge's
 # submissions folder under reforecasts/<set id>/ (`challenge submit --reforecast`); the challenge
 # scores them on the set's eval files and shows them on its Reforecasts page.
 #
 # Manual only: run it once a set is built (the challenge's `reforecast` workflow), and again after a
-# model changes. One job per model, shard (models.yaml) and chunk of origins: `chunks` splits the
-# origins so each job stays inside the 6-hour limit (a heavy model's job does one day's work per
-# origin). An origin the challenge has processed for a model is skipped unless `force`.
+# model changes. One job per model, shard (models.yaml) and chunk of reference dates: `chunks` splits the
+# reference dates so each job stays inside the 6-hour limit (a heavy model's job does one day's work per
+# reference date). A reference date the challenge has processed for a model is skipped unless `force`.
 name: reforecasts
 
 on:
@@ -19,11 +19,11 @@ on:
       model:
         description: "A model id from models.yaml (blank = every statistical model)"
         default: ''
-      origins:
-        description: "Origins to forecast, comma separated (blank = every origin of the set)"
+      reference_dates:
+        description: "Reference dates to forecast, comma separated (blank = every reference date of the set)"
         default: ''
       chunks:
-        description: Split the origins over this many jobs per model and shard
+        description: Split the reference dates over this many jobs per model and shard
         type: number
         default: 4
       dry_run:
@@ -31,7 +31,7 @@ on:
         type: boolean
         default: false
       force:
-        description: Submit origins the challenge has already processed again (the newest is used)
+        description: Submit reference dates the challenge has already processed again (the newest is used)
         type: boolean
         default: false
 
@@ -51,7 +51,7 @@ jobs:
           MODEL: ${{ inputs.model }}
           CHUNKS: ${{ inputs.chunks }}
         run: |
-          # One entry per model, shard and chunk of origins (GitHub allows 256 jobs per matrix).
+          # One entry per model, shard and chunk of reference dates (GitHub allows 256 jobs per matrix).
           matrix=$(yq -o=json '.models | to_entries' models.yaml | jq -c --arg only "$MODEL" --argjson c "${CHUNKS:-4}" '
             {include: [ .[] | select($only == "" or .key == $only)
               | .key as $m | (.value.shards // 1) as $n
@@ -75,12 +75,12 @@ jobs:
       S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
       DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
       SET_ID: ${{ inputs.reforecast_id }}
-      ORIGINS: ${{ inputs.origins }}
+      REFERENCE_DATES: ${{ inputs.reference_dates }}
       FORCE: ${{ inputs.force && '--force' || '' }}
     steps:
       - uses: actions/checkout@v6
-      - name: ${{ matrix.model }} ${{ matrix.shard }} origins ${{ matrix.chunk }}
+      - name: ${{ matrix.model }} ${{ matrix.shard }} reference_dates ${{ matrix.chunk }}
         run: |
           args="--reforecast $SET_ID --shard ${{ matrix.shard }} --chunk ${{ matrix.chunk }}"
-          if [ -n "$ORIGINS" ]; then args="$args --origins $ORIGINS"; fi
+          if [ -n "$REFERENCE_DATES" ]; then args="$args --reference-dates $REFERENCE_DATES"; fi
           Rscript run_model.R "${{ matrix.model }}" $args $FORCE
