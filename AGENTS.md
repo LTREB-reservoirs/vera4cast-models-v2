@@ -10,6 +10,9 @@ weather models for the VERA Forecasting Challenge v2. Read README.md first.
   `DRY_RUN=true`. Never read or print the S3 key; it is only in the repository's secrets.
 - **Forecasts are not committed.** `forecasts/` is ignored; the challenge reads the uploads.
 - **One family per file.** A model that makes binary variables writes a second file.
+- **Quantile forecasts** (`chronos2_quantile`): at least nine levels including 0.5, values not decreasing with the
+  level, and only levels the model was trained on (Chronos clamps beyond them). The challenge's check
+  enforces the first two.
 - **File names are `<family>[_s<shard>]-<date>-<model_id>.parquet`.** The challenge's bucket route reads the model from the name (`<theme>-<date>-<model_id>`, the first part without `-`); a name that ends in anything else is refused as `invalid`.
 - **Model ids are the v1 ids** and are registered in the challenge: do not rename them.
 - **Reforecasts train on the set's train file only** (`reforecast_train()`, one reference date at a time), never

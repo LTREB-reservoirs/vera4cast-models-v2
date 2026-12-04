@@ -68,7 +68,7 @@ if (!is.null(reforecast_id)) {
   if (!is.null(spec$variables)) group$variables <- group$variables[group$variables$variable %in% spec$variables, ]
   if (!is.null(spec$horizon)) ms$horizon <- min(ms$horizon, spec$horizon)
   model_fn <- statistical_models[[model_id]]
-  if (model_id == "chronos2") chronos_load(ms)
+  if (!is.null(ms$chronos_model)) chronos_load(ms)
   message("Reforecast ", reforecast_id, ": ", length(reference_dates), " reference date(s) for ", model_id)
   for (reference_date in as.list(reference_dates)) {
     reference_date <- as.Date(reference_date, origin = "1970-01-01")
@@ -144,7 +144,7 @@ if (is_driver) {
   }
 } else {
   model_fn <- statistical_models[[model_id]]
-  if (model_id == "chronos2") chronos_load(ms)   # a broken Python setup fails here, once
+  if (!is.null(ms$chronos_model)) chronos_load(ms)   # a broken Python setup fails here, once
   targets <- lapply(groups, function(g) challengetools::read_targets(g$targets_url))
   for (date in as.list(dates)) {
     date <- as.Date(date, origin = "1970-01-01")

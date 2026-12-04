@@ -29,10 +29,39 @@ to_binary_rows <- function(rows, threshold) {
                                names_from = "parameter", values_from = "prediction")
     prob <- stats::pnorm(threshold, mean = wide$mu, sd = wide$sigma, lower.tail = FALSE)
     datetime <- wide$datetime
+  } else if (family == "quantile") {
+    by_day <- dplyr::summarise(
+      rows, prob = 1 - quantile_cdf(as.numeric(.data$parameter), .data$prediction, threshold),
+      .by = "datetime")
+    prob <- by_day$prob
+    datetime <- by_day$datetime
   } else {
     by_day <- dplyr::summarise(rows, prob = mean(.data$prediction > threshold), .by = "datetime")
     prob <- by_day$prob
     datetime <- by_day$datetime
   }
   tibble::tibble(datetime = datetime, family = "bernoulli", parameter = "prob", prediction = prob)
+}
+
+#' The chance that a quantile forecast is at or below `x`
+#'
+#' The distribution score4cast scores a quantile forecast with: linear between the levels, and
+#' beyond the outermost level on each side the normal through the two outermost levels on that side.
+#'
+#' @param levels,values The forecast's levels and its value at each (values not decreasing).
+quantile_cdf <- function(levels, values, x) {
+  o <- order(levels)
+  t <- levels[o]
+  q <- values[o]
+  k <- length(t)
+  tail_cdf <- function(i, j) {
+    # The normal through levels i and j, at x (all its mass at q[i] if they have the same value).
+    slope <- (q[j] - q[i]) / (stats::qnorm(t[j]) - stats::qnorm(t[i]))
+    if (slope <= 0) return(if (x < q[i]) 0 else 1)
+    stats::pnorm(stats::qnorm(t[i]) + (x - q[i]) / slope)
+  }
+  if (x < q[1]) return(tail_cdf(1, 2))
+  if (x >= q[k]) return(max(t[k], tail_cdf(k, k - 1)))
+  # Between levels; where several levels share a value, the CDF jumps to the highest of them.
+  stats::approx(q, t, xout = x, ties = max)$y
 }

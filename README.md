@@ -1,13 +1,13 @@
 # VERA models, version 2
 
 The VERA team's own models for the [VERA Forecasting Challenge, version 2](https://github.com/LTREB-reservoirs/vera4cast-challenge):
-eight statistical benchmarks and nine weather models, run every day. They are
+nine statistical benchmarks and nine weather models, run every day. They are
 registered as ordinary models, not as the challenge's reference baselines (`climatology`,
 `persistenceRW` and `mean`, which the challenge makes itself).
 
 | Kind | Models | Needs |
 |---|---|---|
-| Statistical | `ETS`, `arima_no_covariate`, `fableNNETAR_benchmark`, `vera_prophet`, `EDM`, `chronos2`, `monthly_mean`, `persistence_constantSD` | the challenge's targets |
+| Statistical | `ETS`, `arima_no_covariate`, `fableNNETAR_benchmark`, `vera_prophet`, `EDM`, `chronos2`, `chronos2_quantile`, `monthly_mean`, `persistence_constantSD` | the challenge's targets |
 | Weather | `gfs_seamless`, `icon_seamless`, `gem_global`, `ecmwf_ifs025`, `ecmwf_aifs025`, `ukmo_global_ensemble_20km`, `ncep_aigefs025`, `google_weathernext2_ensemble` (air temperature, rain, wind and pressure only), `ecmwf_seasonal_seamless`; and `noaa_gefs_dynamical`, NOAA GEFS from dynamical.org (its own workflow, `gefs.yml`, and backfills) | Open-Meteo |
 
 The model ids are those of version 1, except: `cfs` is now `ecmwf_seasonal_seamless` (Open-Meteo's seasonal API no longer offers NOAA CFS, only ECMWF's, up to 214 days); `ecmwf_ifs04` is now `ecmwf_ifs025` (Open-Meteo no longer fills the old one); `bom_access_global_ensemble` is retired (its data stopped in June 2025); `ncep_aigefs025` and `google_weathernext2_ensemble` are new. The v1 benchmark `fableNNETAR` is `fableNNETAR_benchmark` here, because Mary Lofton's participant model has the id `fableNNETAR`. This repository holds code only: nothing is committed
@@ -18,13 +18,13 @@ stage reads it from there like any other file and deletes it once recorded.
 ```
 challenge.yaml         which challenge (its configuration file); everything else is read from it
 models.yaml            how each model runs: horizon, ensemble size, training window, shards, binary variables
-challenge-model.yaml   the descriptions of the seventeen models (the challenge's model questions)
+challenge-model.yaml   the descriptions of the eighteen models (the challenge's model questions)
 run_model.R            Rscript run_model.R <model_id> [--date | --from --to] [--shard i/n] [--force]
-R/models.R             the eight statistical models, each a function of one series
+R/models.R             the nine statistical models, each a function of one series
 R/drivers.R            the Open-Meteo downloads and their daily summaries
 R/series.R, runner.R, binary.R, challenge.R   finding the series, running a model, writing the file
 R/reforecast.R         reforecast sets: their reference dates and the train file of a reference date
-Dockerfile             R, Python, PyTorch (CPU) and the pretrained Chronos model
+Dockerfile             R, Python, PyTorch (CPU) and the pretrained Chronos models
 tests/                 offline tests with made-up targets
 .github/workflows/     models.yml, drivers.yml (daily), image.yml, check.yml, reforecasts.yml (manual)
 ```
@@ -85,7 +85,8 @@ older than `max_staleness_days`, which skips variables that ended (silica, for e
 
 `Bloom_binary_mean` and its `_shallowest` and `_deepest` versions come from the chlorophyll forecast
 (`binary:` in models.yaml): the chance that chlorophyll is above 20 ug/L, as a Bernoulli forecast
-in a file of its own (a file holds one family). Other binary variables are not forecast.
+in a file of its own (a file holds one family). From a quantile forecast (`chronos2_quantile`) the chance is read
+from the distribution the challenge scores it with (`quantile_cdf()` in R/binary.R). Other binary variables are not forecast.
 
 ## Running a model
 
@@ -155,7 +156,9 @@ Write `model_<name>(obs, reference_date, horizon, variable, settings)` in `R/mod
 series: `obs` has the daily observations before the reference date (`datetime`, a Date, and
 `observation`); it returns a tibble with `datetime` (the days after the reference date), `family`,
 `parameter` and `prediction`, or `NULL` when it cannot forecast the series. Use `normal_rows()` for a
-normal distribution (`mu`, `sigma`) or `ensemble_rows()` for members. The runner does the rest: it finds the
+normal distribution (`mu`, `sigma`), `ensemble_rows()` for members, or `quantile_rows()` for quantiles
+(`parameter` the level, e.g. `"0.5"`; at least nine levels, including 0.5, with values that do not
+decrease as the level increases; see `model_chronos_quantile()`). The runner does the rest: it finds the
 series (every daily variable the challenge configures, at every site and position), adds the site, variable,
 `z` and `z_ref`, makes the binary variables (`binary:` in models.yaml), writes the file and submits it.
 

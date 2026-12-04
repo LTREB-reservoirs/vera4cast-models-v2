@@ -31,6 +31,22 @@ test_that("an ensemble becomes the share of members above the threshold", {
   expect_equal(out$prediction, c(0.5, 0))
 })
 
+test_that("a quantile forecast becomes the chance of exceeding the threshold", {
+  levels <- seq(0.1, 0.9, by = 0.1)
+  q <- rbind(qnorm(levels, 20, 5), qnorm(levels, 30, 5), qnorm(levels, 12, 2))
+  rows <- quantile_rows(ref + 1:3, levels, q)
+  out <- to_binary_rows(rows, 20)
+  expect_equal(out$family, rep("bernoulli", 3))
+  expect_equal(out$prediction[1], 0.5)                                  # at the median
+  expect_equal(out$prediction[2], pnorm(20, 30, 5, lower.tail = FALSE))  # in the normal tail
+  expect_equal(out$prediction[3], pnorm(20, 12, 2, lower.tail = FALSE))
+  # Between levels the CDF is linear; at equal values it jumps.
+  expect_equal(quantile_cdf(c(0.25, 0.75), c(1, 3), 1.5), 0.375)
+  expect_equal(quantile_cdf(c(0.1, 0.3, 0.5, 0.9), c(1, 2, 2, 3), 2), 0.5)
+  expect_equal(quantile_cdf(c(0.1, 0.5, 0.9), c(1, 2, 2), 2), 1)        # no spread above
+  expect_equal(quantile_cdf(c(0.1, 0.5, 0.9), c(1, 1, 2), 0.5), 0)       # no spread below
+})
+
 test_that("forecast_series forecasts each series, adds the binary variable and survives a failure", {
   tg <- synthetic_targets(ref)
   series <- daily_series(tg, variables, ref)

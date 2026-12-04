@@ -64,7 +64,7 @@ forecast_table <- function(rows, model_id, reference_date, project_id) {
 
 #' Write a forecast table as parquet files, one per family
 #'
-#' A file holds one family (`normal`, `ensemble` or `bernoulli`), so a model that also makes
+#' A file holds one family (`normal`, `ensemble`, `quantile` or `bernoulli`), so a model that also makes
 #' binary variables writes two. The challenge's bucket route reads a file's model from its name,
 #' `<first part>-<YYYY-MM-DD>-<model_id>.parquet`, where the first part has no `-`: here the family,
 #' and `_s<i>` for a shard, so the files of one model and day do not share a name.

@@ -155,39 +155,84 @@ model_edm <- function(obs, reference_date, horizon, variable, settings) {
   normal_rows(dates[keep], mu[keep], (sigma_base * sqrt(seq_len(steps)))[keep])
 }
 
-# Chronos-Bolt (Amazon's pretrained time-series model, through Python): the median as the mean
-# and the 10-90% range as a standard deviation. The pipeline is loaded once per run.
+# Chronos (Amazon's pretrained time-series models, through Python). Two models:
+#   chronos2           Chronos-Bolt (chronos-bolt-small) as a normal distribution: the median as the
+#                      mean and the 10-90% range as a standard deviation (v1's model).
+#   chronos2_quantile  Chronos-2 (amazon/chronos-2) as a quantile forecast at the model's own 21
+#                      levels, 0.01 to 0.99 (never levels outside the range it was trained on).
+# `chronos_model` in models.yaml names the pretrained model. Each is loaded once per run.
 chronos_state <- new.env()
 
-# Load Python and the pretrained pipeline once. run_model.R calls it before the first series, so a
+# Load Python and a pretrained pipeline once. run_model.R calls it before the first series, so a
 # broken Python setup fails the run once with its own message, not once per series.
 chronos_load <- function(settings) {
-  if (!is.null(chronos_state$pipeline)) return(invisible(chronos_state))
+  name <- settings$chronos_model %||% "amazon/chronos-bolt-small"
+  if (!is.null(chronos_state[[name]])) return(invisible(chronos_state[[name]]))
   rlang::check_installed("reticulate")
   chronos <- reticulate::import("chronos")
   torch <- reticulate::import("torch")
-  chronos_state$torch <- torch
-  chronos_state$pipeline <- chronos$BaseChronosPipeline$from_pretrained(
-    settings$chronos_model %||% "amazon/chronos-bolt-small", device_map = "cpu",
-    torch_dtype = torch$float32)
-  invisible(chronos_state)
+  pipeline <- chronos$BaseChronosPipeline$from_pretrained(name, device_map = "cpu",
+                                                          torch_dtype = torch$float32)
+  chronos_state[[name]] <- list(
+    torch = torch, pipeline = pipeline,
+    levels = as.numeric(unlist(reticulate::py_to_r(pipeline$quantiles))),
+    # Chronos-2 takes a list of series (each variates by time) and returns a list; Chronos-Bolt a
+    # batch-by-time tensor.
+    list_input = inherits(pipeline, "chronos.chronos2.pipeline.Chronos2Pipeline"))
+  invisible(chronos_state[[name]])
 }
 
-model_chronos <- function(obs, reference_date, horizon, variable, settings) {
+# The quantiles of one series at the model's own levels: a matrix, steps (rows) by levels (columns),
+# the values of each step sorted (a model's quantiles can cross by a little).
+chronos_quantiles <- function(model, values, steps) {
+  context <- model$torch$tensor(values, dtype = model$torch$float32)$unsqueeze(0L)
+  out <- model$pipeline$predict_quantiles(if (model$list_input) list(context) else context,
+                                          prediction_length = as.integer(steps),
+                                          quantile_levels = as.list(model$levels))
+  q <- if (model$list_input) out[[1]][[1]] else out[[1]]
+  q <- reticulate::py_to_r(q$numpy())
+  q <- matrix(q[1, , ], nrow = steps, ncol = length(model$levels))
+  t(apply(q, 1, sort))
+}
+
+# Runs a Chronos model on one series: list(dates, q, levels) for the days after the reference date.
+chronos_forecast <- function(obs, reference_date, horizon, settings) {
   if (nrow(obs) < settings$min_observations) return(NULL)
-  chronos_load(settings)
+  model <- chronos_load(settings)
   full <- fill_days(obs, max(obs$datetime))
   values <- imputeTS::na_interpolation(full$observation)
   steps <- as.numeric(as.Date(reference_date) - max(obs$datetime)) + horizon
-  context <- chronos_state$torch$tensor(values, dtype = chronos_state$torch$float32)
-  raw <- chronos_state$pipeline$predict(context, as.integer(steps))
-  quantiles <- reticulate::py_to_r(raw$numpy())
+  q <- chronos_quantiles(model, values, steps)
   dates <- max(obs$datetime) + seq_len(steps)
   keep <- dates > as.Date(reference_date)
-  mu <- as.vector(quantiles[1, 5, ])
-  sigma <- (as.vector(quantiles[1, 9, ]) - as.vector(quantiles[1, 1, ])) / (2 * stats::qnorm(0.9))
-  normal_rows(dates[keep], mu[keep], sigma[keep])
+  list(dates = dates[keep], q = q[keep, , drop = FALSE], levels = model$levels)
 }
+
+# chronos2: a normal at each day, the median as its mean and the 10-90% range as 2 * 1.28 standard
+# deviations. This assumes the forecast is symmetric with normal tails, which Chronos does not.
+model_chronos <- function(obs, reference_date, horizon, variable, settings) {
+  f <- chronos_forecast(obs, reference_date, horizon, settings)
+  if (is.null(f)) return(NULL)
+  at <- function(level) f$q[, which.min(abs(f$levels - level))]
+  sigma <- (at(0.9) - at(0.1)) / (2 * stats::qnorm(0.9))
+  normal_rows(f$dates, at(0.5), sigma)
+}
+
+# chronos2_quantile: the model's quantiles as they are.
+model_chronos_quantile <- function(obs, reference_date, horizon, variable, settings) {
+  f <- chronos_forecast(obs, reference_date, horizon, settings)
+  if (is.null(f)) return(NULL)
+  quantile_rows(f$dates, f$levels, f$q)
+}
+
+quantile_rows <- function(dates, levels, q) {
+  tibble::tibble(datetime = rep(dates, times = length(levels)), family = "quantile",
+                 parameter = rep(format_level(levels), each = length(dates)),
+                 prediction = as.vector(q))
+}
+
+# A level as the challenge writes it: "0.1", "0.025", never "1e-02".
+format_level <- function(levels) as.character(signif(levels, 6))
 
 # The models of this repository: model id -> function.
 statistical_models <- list(
@@ -197,6 +242,7 @@ statistical_models <- list(
   vera_prophet = model_prophet,
   EDM = model_edm,
   chronos2 = model_chronos,
+  chronos2_quantile = model_chronos_quantile,
   monthly_mean = model_monthly_mean,
   persistence_constantSD = model_persistence_constantSD
 )

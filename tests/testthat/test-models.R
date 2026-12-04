@@ -57,7 +57,7 @@ test_that("NNETAR makes an ensemble", {
   expect_forecast_shape(out, "ensemble", as.character(1:10))
 })
 
-test_that("prophet, EDM and Chronos run when their packages are there", {
+test_that("prophet runs when its package is there", {
   skip_if_not_installed("prophet")
   out <- model_prophet(obs, ref, h, "Temp_C_mean", settings)
   expect_forecast_shape(out, "normal", c("mu", "sigma"))
@@ -69,6 +69,32 @@ test_that("EDM forecasts from its simplex projection", {
   expect_forecast_shape(out, "normal", c("mu", "sigma"), n_dates = 5)
 })
 
+test_that("chronos2 gives a normal and chronos2_quantile Chronos-2's own quantiles", {
+  skip_if_not(reticulate::py_module_available("chronos"), "chronos is not installed")
+  series <- utils::tail(obs, 400)
+  bolt <- model_chronos(series, ref, h, "Temp_C_mean",
+                        fast_settings(chronos_model = "amazon/chronos-bolt-small"))
+  expect_forecast_shape(bolt, "normal", c("mu", "sigma"))
+  expect_true(all(bolt$prediction[bolt$parameter == "sigma"] > 0))
+
+  out <- model_chronos_quantile(series, ref, h, "Temp_C_mean",
+                                fast_settings(chronos_model = "amazon/chronos-2"))
+  levels <- c(0.01, 0.05, seq(0.1, 0.9, by = 0.05), 0.95, 0.99)
+  expect_forecast_shape(out, "quantile", format_level(levels))
+  expect_equal(nrow(out), h * 21)
+  # Values do not decrease with the level, and the median is near the seasonal level.
+  for (d in split(out, out$datetime)) {
+    expect_false(is.unsorted(d$prediction[order(as.numeric(d$parameter))]))
+  }
+  expect_true(all(abs(out$prediction[out$parameter == "0.5"] - 21) < 4))
+  # Both pipelines stay loaded, one per pretrained model.
+  expect_setequal(ls(chronos_state), c("amazon/chronos-bolt-small", "amazon/chronos-2"))
+})
+
+test_that("quantile levels are written plainly", {
+  expect_equal(format_level(c(0.01, 0.1, 0.5, 0.99, 0.025)), c("0.01", "0.1", "0.5", "0.99", "0.025"))
+})
+
 test_that("a model that cannot forecast a short series returns nothing", {
   short <- obs[1:10, ]
   expect_null(model_ets(short, ref, h, "Temp_C_mean", settings))
@@ -78,7 +104,7 @@ test_that("a model that cannot forecast a short series returns nothing", {
 test_that("every model of models.yaml has a function", {
   settings <- run_settings(file.path(root, "models.yaml"))
   expect_setequal(names(settings$models), names(statistical_models))
-  expect_equal(length(all_model_ids(settings)), 18)
+  expect_equal(length(all_model_ids(settings)), 19)
   expect_false(any(c("ecmwf_ifs04", "bom_access_global_ensemble", "cfs") %in% all_model_ids(settings)))
   expect_equal(model_settings(settings, "fableNNETAR_benchmark")$train_days, 1095)
   expect_equal(model_settings(settings, "icon_seamless")$horizon, 7)

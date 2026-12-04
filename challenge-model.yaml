@@ -130,12 +130,41 @@ models:
   - model_id: chronos2
     long_name: Chronos-Bolt (statistical benchmark)
     description: >-
-      Amazon's pretrained Chronos-Bolt time-series foundation model, given each series' last three
-      years. The median is the mean and the 10-90% range gives the standard deviation of a normal
-      distribution at each day. A benchmark kept by the VERA team. Changes from the v1
-      submissions: rewritten for v2 as one model for each site, variable and position (z, z_ref)
-      of every variable the challenge configures, replacing v1's fixed list of variables and
-      depths; each forecast covers the days after the reference date; given the last three years.
+      Amazon's pretrained Chronos-Bolt time-series foundation model (chronos-bolt-small), given
+      each series' last three years. The median is the mean and the 10-90% range gives the
+      standard deviation of a normal distribution at each day. Converting to a normal assumes
+      the forecast is symmetric with normal tails: Chronos-Bolt's own quantiles can be skewed,
+      and it says nothing beyond the 10% and 90% levels, so the normal's spread and tails are an
+      assumption, not the model's. chronos2_quantile submits Chronos-2's quantiles without this
+      conversion. A benchmark kept by the VERA team. Changes from the v1 submissions: rewritten
+      for v2 as one model for each site, variable and position (z, z_ref) of every variable the
+      challenge configures, replacing v1's fixed list of variables and depths; each forecast
+      covers the days after the reference date; given the last three years.
+    code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
+    contact_name: VERA forecasting team
+    public_contact: "No"
+    model_type: machine learning
+    dynamic: false
+    ic_uncertainty: false
+    has_parameters: "No"
+    parameter_uncertainty: false
+    assimilation: false
+    uses_drivers: false
+    driver_uncertainty: false
+    process_uncertainty: "No"
+    obs_uncertainty: false
+    structural_uncertainty: false
+    random_effects_uncertainty: false
+  - model_id: chronos2_quantile
+    long_name: Chronos-2 quantiles (statistical benchmark)
+    description: >-
+      Amazon's pretrained Chronos-2 time-series foundation model (amazon/chronos-2), given each
+      series' last three years, submitted as a quantile forecast: the model's own quantiles at the
+      21 levels it was trained on (0.01, 0.05, 0.1 to 0.9 by 0.05, 0.95, 0.99), at each day, with
+      no distribution assumed. The challenge scores it with the quantile approximation of the
+      CRPS and gives it no log score. The chance of a bloom is read from the chlorophyll
+      quantiles. A benchmark kept by the VERA team, new in v2 (from 2026-12-04): one model for
+      each site, variable and position (z, z_ref) of every variable the challenge configures.
     code_url: https://github.com/LTREB-reservoirs/vera4cast-models-v2
     contact_name: VERA forecasting team
     public_contact: "No"

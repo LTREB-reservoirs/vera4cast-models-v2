@@ -23,7 +23,10 @@ models:
   fableNNETAR_benchmark: {train_days: 1095, shards: 4}
   vera_prophet: {shards: 4}
   EDM: {train_days: 1095, shards: 6}
+  # Chronos-Bolt as a normal distribution (v1's model), and Chronos-2 as a quantile forecast at its
+  # own 21 levels. A pretrained model named here must be in the Dockerfile's download.
   chronos2: {train_days: 1095, shards: 3, chronos_model: "amazon/chronos-bolt-small"}
+  chronos2_quantile: {train_days: 1095, shards: 3, chronos_model: "amazon/chronos-2"}
   monthly_mean: {}
   persistence_constantSD: {}
 
