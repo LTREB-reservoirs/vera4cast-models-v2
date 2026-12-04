@@ -23,9 +23,10 @@ run_model.R            Rscript run_model.R <model_id> [--date | --from --to] [--
 R/models.R             the eight statistical models, each a function of one series
 R/drivers.R            the Open-Meteo downloads and their daily summaries
 R/series.R, runner.R, binary.R, challenge.R   finding the series, running a model, writing the file
+R/reforecast.R         reforecast sets: their origins and the train file of an origin
 Dockerfile             R, Python, PyTorch (CPU) and the pretrained Chronos model
 tests/                 offline tests with made-up targets
-.github/workflows/     models.yml, drivers.yml (daily), image.yml, check.yml
+.github/workflows/     models.yml, drivers.yml (daily), image.yml, check.yml, reforecasts.yml (manual)
 ```
 
 ## The participants' models
@@ -51,6 +52,28 @@ Secrets beyond the store's key: `CCC_GEMINI_API_KEY` (the Gemini model) and `EDI
 bathymetry of `fDCMdepth_mp`, and the BVR inflow chemistry of `tmwb_inflow`, which leaves it out without the key). Some models read forecasts of other models: `spcond_AR_abp` and
 `spcond_RF_abp` read `inflow_gefsClimAED` (still from the v1 archive), and `fdom_AR_dwh`, `fDCMdepth_mp` and
 `spcond_RF_abp` read FLARE's water temperature forecasts; when those are missing the model makes nothing that day.
+
+## Reforecasts
+
+The challenge's reforecast sets (`reforecasts` in its configuration, e.g. `vera-water-2024-v1`: weekly
+origins in 2024) are past dates for which the models forecast from only what was known then. The
+`reforecasts` workflow (manual) runs the statistical models for a set: each origin from the set's
+`train` file (the targets the challenge published as known at that origin, not the real-time targets),
+uploaded with `challenge submit --reforecast` to the submissions folder under `reforecasts/<set id>/`.
+The challenge scores them on the set's eval files and shows them on its Reforecasts page, and flags a
+model whose real-time skill later falls below its reforecast skill. The weather models are not
+reforecast: an Open-Meteo forecast cannot be made for a past date.
+
+```sh
+DRY_RUN=true Rscript run_model.R ETS --reforecast vera-water-2024-v1 --origins 2024-07-07
+Rscript run_model.R monthly_mean --reforecast vera-water-2024-v1 --chunk 1/4   # a quarter of the origins
+```
+
+The workflow's inputs: the set, a model (blank: all), origins (blank: all), `chunks` (origins are split
+over that many jobs per model and shard, so heavy models stay inside the 6-hour limit), `dry_run` and
+`force` (an origin the challenge has processed is skipped otherwise). Run it after the challenge has
+built the set (its `reforecast` workflow), and again after changing a model; the challenge uses each
+model's newest submission for each origin.
 
 ## What is forecast
 

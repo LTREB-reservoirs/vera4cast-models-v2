@@ -99,9 +99,11 @@ already_processed <- function(model_id, reference_date, results_url = NULL) {
 }
 
 #' Check a forecast file and upload it (`DRY_RUN=true` checks only)
-submit_file <- function(path) {
+submit_file <- function(path, reforecast = NULL) {
   dry <- tolower(Sys.getenv("DRY_RUN")) %in% c("true", "1", "yes")
-  ok <- challengetools::submit_forecast(path, dry_run = dry)
+  # A reforecast goes under reforecasts/<set id>/ in the bucket, checked against its set.
+  ok <- if (is.null(reforecast)) challengetools::submit_forecast(path, dry_run = dry) else
+    challengetools::submit_forecast(path, dry_run = dry, reforecast = reforecast)
   if (!ok) stop("The challenge refused ", path, ".", call. = FALSE)
   invisible(path)
 }

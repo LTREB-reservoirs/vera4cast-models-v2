@@ -1,0 +1,86 @@
+# Reforecasts: the statistical models run for the past dates (origins) of one of the challenge's
+# reforecast sets (`reforecasts` in its configuration), each from the targets known at that origin
+# (the set's train file), never the real-time targets. The forecasts are uploaded to the challenge's
+# submissions folder under reforecasts/<set id>/ (`challenge submit --reforecast`); the challenge
+# scores them on the set's eval files and shows them on its Reforecasts page.
+#
+# Manual only: run it once a set is built (the challenge's `reforecast` workflow), and again after a
+# model changes. One job per model, shard (models.yaml) and chunk of origins: `chunks` splits the
+# origins so each job stays inside the 6-hour limit (a heavy model's job does one day's work per
+# origin). An origin the challenge has processed for a model is skipped unless `force`.
+name: reforecasts
+
+on:
+  workflow_dispatch:
+    inputs:
+      reforecast_id:
+        description: The reforecast set (an id in the challenge's `reforecasts`)
+        required: true
+      model:
+        description: "A model id from models.yaml (blank = every statistical model)"
+        default: ''
+      origins:
+        description: "Origins to forecast, comma separated (blank = every origin of the set)"
+        default: ''
+      chunks:
+        description: Split the origins over this many jobs per model and shard
+        type: number
+        default: 4
+      dry_run:
+        description: Make and check the reforecasts, upload nothing
+        type: boolean
+        default: false
+      force:
+        description: Submit origins the challenge has already processed again (the newest is used)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: matrix
+        env:
+          MODEL: ${{ inputs.model }}
+          CHUNKS: ${{ inputs.chunks }}
+        run: |
+          # One entry per model, shard and chunk of origins (GitHub allows 256 jobs per matrix).
+          matrix=$(yq -o=json '.models | to_entries' models.yaml | jq -c --arg only "$MODEL" --argjson c "${CHUNKS:-4}" '
+            {include: [ .[] | select($only == "" or .key == $only)
+              | .key as $m | (.value.shards // 1) as $n
+              | range(1; $n + 1) as $i | range(1; $c + 1) as $k
+              | {model: $m, shard: "\($i)/\($n)", chunk: "\($k)/\($c)"} ]}')
+          n=$(echo "$matrix" | jq '.include | length')
+          if [ "$n" -gt 256 ]; then echo "::error::$n jobs: lower chunks or pick a model"; exit 1; fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    container: ghcr.io/ltreb-reservoirs/vera4cast-models-v2:latest
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+      S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      SET_ID: ${{ inputs.reforecast_id }}
+      ORIGINS: ${{ inputs.origins }}
+      FORCE: ${{ inputs.force && '--force' || '' }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: ${{ matrix.model }} ${{ matrix.shard }} origins ${{ matrix.chunk }}
+        run: |
+          args="--reforecast $SET_ID --shard ${{ matrix.shard }} --chunk ${{ matrix.chunk }}"
+          if [ -n "$ORIGINS" ]; then args="$args --origins $ORIGINS"; fi
+          Rscript run_model.R "${{ matrix.model }}" $args $FORCE
