@@ -17,6 +17,12 @@ binary_variable <- function(variable, binary, configured) {
   NULL
 }
 
+#' The variables made from another one (`binary:` of models.yaml, with each position suffix): they are
+#' never forecast from their own 0/1 series, only converted from the continuous forecast.
+made_by_conversion <- function(binary) {
+  as.vector(outer(names(binary), POSITION_SUFFIXES, paste0))
+}
+
 #' Convert one series' forecast to its binary variable
 #'
 #' @param rows The forecast rows of one series (`datetime`, `family`, `parameter`, `prediction`).

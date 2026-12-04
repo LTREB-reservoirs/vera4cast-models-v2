@@ -11,6 +11,8 @@
 #' @return A list: `rows` (a tibble with the series' columns added) and `failed` (a count).
 forecast_series <- function(model_id, model_fn, series, settings, reference_date, binary = list(),
                             configured = character()) {
+  # A binary variable comes only from its continuous one (below), never from its own 0/1 series.
+  series <- Filter(function(s) !s$variable %in% made_by_conversion(binary), series)
   rows <- list()
   failed <- 0L
   for (s in series) {

@@ -86,7 +86,8 @@ older than `max_staleness_days`, which skips variables that ended (silica, for e
 `Bloom_binary_mean` and its `_shallowest` and `_deepest` versions come from the chlorophyll forecast
 (`binary:` in models.yaml): the chance that chlorophyll is above 20 ug/L, as a Bernoulli forecast
 in a file of its own (a file holds one family). From a quantile forecast (`chronos2_quantile`) the chance is read
-from the distribution the challenge scores it with (`quantile_cdf()` in R/binary.R). Other binary variables are not forecast.
+from the distribution the challenge scores it with (`quantile_cdf()` in R/binary.R). These variables are never forecast
+from their own 0/1 series in the targets (`made_by_conversion()`). Other binary variables are not forecast.
 
 ## Running a model
 

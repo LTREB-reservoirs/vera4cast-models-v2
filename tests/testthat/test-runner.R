@@ -47,6 +47,21 @@ test_that("a quantile forecast becomes the chance of exceeding the threshold", {
   expect_equal(quantile_cdf(c(0.1, 0.5, 0.9), c(1, 1, 2), 0.5), 0)       # no spread below
 })
 
+test_that("a binary variable is made only from its continuous one, never from its own series", {
+  expect_setequal(made_by_conversion(binary),
+                  c("Bloom_binary_mean", "Bloom_binary_mean_shallowest", "Bloom_binary_mean_deepest"))
+  tg <- synthetic_targets(ref)
+  bloom <- dplyr::filter(tg, variable == "Chla_ugL_mean") |>
+    dplyr::mutate(variable = "Bloom_binary_mean", observation = as.numeric(observation > 20))
+  series <- daily_series(dplyr::bind_rows(tg, bloom), variables, ref)
+  expect_true("Bloom_binary_mean" %in% vapply(series, `[[`, "", "variable"))   # in the targets
+  made <- forecast_series("monthly_mean", model_monthly_mean, series, fast_settings(), ref, binary,
+                          variables$variable)
+  bloom_rows <- made$rows[made$rows$variable == "Bloom_binary_mean", ]
+  expect_equal(unique(bloom_rows$family), "bernoulli")   # only the conversion of chlorophyll
+  expect_equal(nrow(bloom_rows), 10)
+})
+
 test_that("forecast_series forecasts each series, adds the binary variable and survives a failure", {
   tg <- synthetic_targets(ref)
   series <- daily_series(tg, variables, ref)
